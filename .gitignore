@@ -13,3 +13,5 @@ raw_dataset
 *.pth
 eda_visualizations
 .venv
+weight_dir/
+output/

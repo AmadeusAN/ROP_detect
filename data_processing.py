@@ -113,10 +113,10 @@ class DataProcessor:
             item.get("试管婴儿IVF-ET", 0)
         )
         features["妊娠期高血压"] = self.safe_float_conversion(
-            item.get(" 妊娠期高血压", 0)
+            item.get("妊娠期高血压", 0)
         )
         features["妊娠期糖尿病"] = self.safe_float_conversion(
-            item.get(" 妊娠期糖尿病", 0)
+            item.get("妊娠期糖尿病", 0)
         )
         features["宫内感染"] = self.safe_float_conversion(item.get("宫内感染 ", 0))
         features["糖皮质激素治疗"] = self.safe_float_conversion(
@@ -131,10 +131,10 @@ class DataProcessor:
             item.get("红细胞计数T/L", 0)
         )
         features["血红蛋白量"] = self.safe_float_conversion(
-            item.get(" 血红蛋白量G/L", 0)
+            item.get("血红蛋白量G/L", 0)
         )
         features["血细胞压积"] = self.safe_float_conversion(
-            item.get(" 血细胞压积HCT", 0)
+            item.get("血细胞压积HCT", 0)
         )
         features["血小板计数"] = self.safe_float_conversion(
             item.get("血小板计数G/L", 0)
@@ -148,9 +148,7 @@ class DataProcessor:
         features["单核细胞计数"] = self.safe_float_conversion(
             item.get("单核细胞计数G/L", 0)
         )
-        features["总胆红素"] = self.safe_float_conversion(
-            item.get(" 总胆红素umol/L", 0)
-        )
+        features["总胆红素"] = self.safe_float_conversion(item.get("总胆红素umol/L", 0))
 
         return features
 
@@ -189,11 +187,19 @@ class DataProcessor:
                     )
 
         print(f"GDPH数据集大小: {len(self.gdph_data)}")
-        print(f"GDPH阳性样本数量: {sum(1 for item in self.gdph_data if item['label'] == 1)}")
-        print(f"GDPH阴性样本数量: {sum(1 for item in self.gdph_data if item['label'] == 0)}")
+        print(
+            f"GDPH阳性样本数量: {sum(1 for item in self.gdph_data if item['label'] == 1)}"
+        )
+        print(
+            f"GDPH阴性样本数量: {sum(1 for item in self.gdph_data if item['label'] == 0)}"
+        )
         print(f"ZJH数据集大小: {len(self.zjh_data)}")
-        print(f"ZJH阳性样本数量: {sum(1 for item in self.zjh_data if item['label'] == 1)}")
-        print(f"ZJH阴性样本数量: {sum(1 for item in self.zjh_data if item['label'] == 0)}")
+        print(
+            f"ZJH阳性样本数量: {sum(1 for item in self.zjh_data if item['label'] == 1)}"
+        )
+        print(
+            f"ZJH阴性样本数量: {sum(1 for item in self.zjh_data if item['label'] == 0)}"
+        )
 
     def balance_dataset(self, data, max_ratio=1.5):
         """平衡数据集，将阴性样本数量减少到与阳性样本数量的比率不超过max_ratio"""
@@ -236,7 +242,7 @@ class DataProcessor:
         """
         # 平衡GDPH数据集
         balanced_gdph = self.balance_dataset(self.gdph_data, max_ratio=1.5)
-        
+
         # 打乱GDPH数据
         random.seed(42)
         random.shuffle(balanced_gdph)

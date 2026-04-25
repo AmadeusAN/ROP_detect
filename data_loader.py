@@ -1,5 +1,6 @@
 import json
 import os
+import yaml
 import torch
 from torch.utils.data import Dataset, DataLoader
 from torchvision import transforms
@@ -8,24 +9,44 @@ from pathlib import Path
 
 
 class ROPDataset(Dataset):
-    def __init__(self, data_file, transform=None):
+    def __init__(self, data_file, config: str, transform=None, use_denoise=False):
         """初始化数据集"""
         with open(data_file, "r", encoding="utf-8") as f:
             self.data = json.load(f)
 
-        self.transform = (
-            transform
-            if transform
-            else transforms.Compose(
-                [
-                    transforms.Resize((224, 224)),
-                    transforms.ToTensor(),
-                    transforms.Normalize(
-                        mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]
-                    ),
-                ]
-            )
-        )
+        # 加载配置文件
+        with open(config, "r", encoding="utf-8") as f:
+            self.config = yaml.safe_load(f)
+
+        # 选择预处理步骤
+        if transform:
+            self.transform = transform
+        else:
+            if use_denoise:
+                # 新的预处理步骤，包含降噪处理
+                self.transform = transforms.Compose(
+                    [
+                        transforms.Resize((224, 224)),
+                        transforms.GaussianBlur(
+                            kernel_size=3, sigma=(0.1, 2.0)
+                        ),  # 降噪处理
+                        transforms.ToTensor(),
+                        transforms.Normalize(
+                            mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]
+                        ),
+                    ]
+                )
+            else:
+                # 原始的预处理步骤
+                self.transform = transforms.Compose(
+                    [
+                        transforms.Resize((224, 224)),
+                        transforms.ToTensor(),
+                        transforms.Normalize(
+                            mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]
+                        ),
+                    ]
+                )
 
         # 定义需要归一化的实值特征索引
         # 根据JSON文件分析，实值特征包括：
@@ -79,6 +100,11 @@ class ROPDataset(Dataset):
 
         # 加载图像
         image_dir = item["image_dir"]
+        # 构建完整的图像路径
+        if image_dir.startswith("raw_dataset"):
+            image_dir = os.path.join(
+                self.config["raw_data_path"], image_dir.split("raw_dataset/")[-1]
+            )
         images = []
 
         # 检查图像目录是否存在
@@ -102,9 +128,17 @@ class ROPDataset(Dataset):
         else:
             print(f"图像目录不存在: {image_dir}")
 
+        # 计算实际图像数目
+        image_count = len(images)
+
         # 如果没有图像，返回空列表
         if not images:
-            return torch.tensor([]), torch.tensor([]), torch.tensor(item["label"])
+            return (
+                torch.tensor([]),
+                torch.tensor([]),
+                torch.tensor(item["label"]),
+                torch.tensor(0),
+            )
 
         # 转换图像列表为张量
         images = torch.stack(images)
@@ -120,24 +154,28 @@ class ROPDataset(Dataset):
         # 提取标签
         label = torch.tensor(item["label"], dtype=torch.float32)
 
-        return images, tabular_features, label
+        return images, tabular_features, label, torch.tensor(image_count)
 
 
 def collate_fn(batch):
     """自定义 collation 函数，处理不同长度的图像列表"""
-    images_list, tabular_features_list, labels_list = zip(*batch)
+    images_list, tabular_features_list, labels_list, image_counts_list = zip(*batch)
 
     # 过滤掉没有图像的样本
     valid_samples = [
-        (img, tab, lbl)
-        for img, tab, lbl in zip(images_list, tabular_features_list, labels_list)
+        (img, tab, lbl, count)
+        for img, tab, lbl, count in zip(
+            images_list, tabular_features_list, labels_list, image_counts_list
+        )
         if img.numel() > 0
     ]
 
     if not valid_samples:
-        return None, None, None
+        return None, None, None, None
 
-    images_list, tabular_features_list, labels_list = zip(*valid_samples)
+    images_list, tabular_features_list, labels_list, image_counts_list = zip(
+        *valid_samples
+    )
 
     # 计算最大图像数量
     max_images = max(img.shape[0] for img in images_list)
@@ -156,13 +194,14 @@ def collate_fn(batch):
     padded_images = torch.stack(padded_images)
     tabular_features = torch.stack(tabular_features_list)
     labels = torch.stack(labels_list)
+    image_counts = torch.stack(image_counts_list)
 
-    return padded_images, tabular_features, labels
+    return padded_images, tabular_features, labels, image_counts
 
 
-def get_data_loader(data_file, batch_size=32, shuffle=True):
+def get_data_loader(data_file, config, batch_size=32, shuffle=True, use_denoise=False):
     """获取数据加载器"""
-    dataset = ROPDataset(data_file)
+    dataset = ROPDataset(data_file, config, use_denoise=use_denoise)
     data_loader = DataLoader(
         dataset, batch_size=batch_size, shuffle=shuffle, collate_fn=collate_fn
     )
@@ -171,16 +210,18 @@ def get_data_loader(data_file, batch_size=32, shuffle=True):
 
 if __name__ == "__main__":
     # 测试数据加载器
+    config = None
     train_loader = get_data_loader(
-        "processed_dataset/combined/train_data.json", batch_size=4
+        "processed_dataset/combined/train_data.json", config, batch_size=4
     )
 
-    for i, (images, tabular_features, labels) in enumerate(train_loader):
+    for i, (images, tabular_features, labels, image_counts) in enumerate(train_loader):
         if images is not None:
-            print(f"批次 {i+1}")
+            print(f"批次 {i + 1}")
             print(f"图像形状: {images.shape}")
             print(f"表格特征形状: {tabular_features.shape}")
             print(f"标签形状: {labels.shape}")
+            print(f"图像计数: {image_counts}")
             print(f"标签: {labels}")
         if i >= 2:  # 只测试前3个批次
             break

@@ -40,14 +40,18 @@ def process_gdph():
     # 按ID分组，收集每个ID的非空元数据
     id_metadata = {}
     for _, row in df.iterrows():
+        # iD 设置为住院号
         id_num = str(row.get("住院号", "")).strip()
         if id_num:
             if id_num not in id_metadata:
+                # 为每个 ID 号建立一个属性字典
                 id_metadata[id_num] = {}
             # 收集非空的元数据
             for col in df.columns:
                 if col not in ["住院号", "姓名", "检查时间"]:
                     value = str(row.get(col, "")).strip()
+
+                    # ID 对应的属性字典里面只存储非空的值
                     if value and value not in ["nan", "NaN", ""]:
                         id_metadata[id_num][col] = value
 
@@ -89,6 +93,11 @@ def process_gdph():
                 if not value or value in ["nan", "NaN", ""]:
                     if id_num in id_metadata and col in id_metadata[id_num]:
                         value = id_metadata[id_num][col]
+                    else:
+                        # 当前列是是否治疗，且不在 ID 字典中存在，则填充 0
+                        if col == "是否治疗" or col == "是否复发":
+                            value = "0.0"
+
                 result[col] = value
 
         results.append(result)
@@ -103,7 +112,10 @@ def process_gdph():
 
 
 def process_zjh():
-    """处理ZJH医院的数据集"""
+    """处理ZJH医院的数据集
+    注意，ZJH 里面的数据集由于读取的事 xlsx 文件，因此好像会对空值做填充，也就是说有无 ROP
+    和有无治疗的列都不需要做特殊处理。
+    """
     # 定义路径
     base_dir = Path("raw_dataset/ZJH")
     excel_file = base_dir / "ROP数据（ZJH）20251101.xlsx"
@@ -128,6 +140,7 @@ def process_zjh():
     # 按ID分组，收集每个ID的非空元数据
     id_metadata = {}
     for _, row in df.iterrows():
+        # 注意 ZJH 医院 xlsx 文件里面的 ID号前面有一个空格
         id_num = str(row.get(" ID号", "")).strip()
         # 去除小数点和后面的0，确保格式与文件夹ID一致
         if "." in id_num:
@@ -140,7 +153,7 @@ def process_zjh():
                 if col != " ID号":
                     value = str(row.get(col, "")).strip()
                     if value and value not in ["nan", "NaN", ""]:
-                        id_metadata[id_num][col] = value
+                        id_metadata[id_num][col.strip()] = value
 
     # 处理每一行数据
     results = []
@@ -165,8 +178,8 @@ def process_zjh():
                 # 如果当前行的值为空，尝试使用该ID的非空元数据
                 if not value or value in ["nan", "NaN", ""]:
                     if id_num in id_metadata and col in id_metadata[id_num]:
-                        value = id_metadata[id_num][col]
-                result[col] = value
+                        value = id_metadata[id_num][col.strip()]
+                result[col.strip()] = value
 
         results.append(result)
 
@@ -182,5 +195,5 @@ def process_zjh():
 if __name__ == "__main__":
     print("开始处理数据集...")
     process_gdph()
-    process_zjh()
+    # process_zjh()
     print("所有数据集处理完成！")

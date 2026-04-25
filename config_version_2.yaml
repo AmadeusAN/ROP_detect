@@ -1,0 +1,28 @@
+# 配置文件
+
+# 数据集地址
+raw_data_path: /public/med/ROP/raw_dataset
+
+# 处理后的数据路径
+processed_data_path:
+  gdph: processed_dataset/GDPH/dataset.json
+  zjh: processed_dataset/ZJH/dataset.json
+  combined: processed_dataset_version_2/combined
+
+# 训练配置
+train:
+  batch_size: 2
+  lr: 0.0001
+  epochs: 40  # 这里尝试将epochs设置为30，看是否能提高AUC
+  save_dir: models_refined
+
+# 测试配置
+test:
+  batch_size: 2
+  model_path: model_refined_2/best_model.pth
+  # version 2 数据集
+  test_data: processed_dataset_version_2/combined/test_data.json
+
+# 模型配置
+model:
+  tabular_feature_dim: 34
