@@ -43,26 +43,28 @@ ROP 只有0，1，因此这是二分类任务。
 
 ## 模型相关
 ### 初版模型
-按照医院的要求构造的模型，其处理逻辑如下：
-对于一个样例，其输入为一个图像列表，以及对应的表格信息。
-使用图像编码器对每个图像进行编码得到图像特征列表，
-对于每个图像特征，与同一个表格信息处理得到的表格特征进行拼接，得到一个融合特征，并用这个融和特征进行最终分类，得到一个概率值。
-按上述步骤对每个图像特征进行处理，你可能得到一个概率值列表，最终取他们的平均值作为最终的输出。
-
-注意：
-由于每个样例的图像列表数量不同，因此在进行数据集处理和 dataloader 构建的时候，你不能将多个样例拼接成为一个批次。对于单个模型，保持 `batch size = 1`。当然，如果开启了多 GPU 训练，则 `batch size` 的大小可以等于 GPU 的数量
-
-### v3 模型
-由于单个样例中的图像列表中，存在一些图像和标签关系不大，或者是噪声容易影响模型误判，且初版模型中直接将所有图像特征拼接起来，没有进行有效的筛选。
-
-因此 v3 模型中对此进行升级。对于一个样例的每个不同的图像，经过图像编码器后，再次设置一个模块去预测这个图像的重要性标签。然后选取 top_k 个图像特征，与对应的表格特征拼接，得到一个融合特征，并用这个融和特征进行最终分类，得到一个概率值。而不是每个图像特征都用于进行拼接计算，太过于耗显存。
-
-当然拼接只是其中一个融合方法，你也可以设置使用交叉注意力机制进行融合，如果选择这个方式，则对应 v3.5 模型。
+> 按照医院的要求构造的模型，其处理逻辑如下：
+> 对于一个样例，其输入为一个图像列表，以及对应的表格信息。
+> 使用图像编码器对每个图像进行编码得到图像特征列表，
+> 对于每个图像特征，与同一个表格信息处理得到的表格特征进行拼接，得到一个融合特征，并用这个融和特征进行最终分类，得到一个概率值。
+> 按上述步骤对每个图像特征进行处理，你可能得到一个概率值列表，最终取他们的平均值作为最终的输出。
+> 
+> 注意：
+> 由于每个样例的图像列表数量不同，因此在进行数据集处理和 dataloader 构建的时候，你不能将多个样例拼接成为一个批> 次。对于单个模型，保持 `batch size = 1`。当然，如果开启了多 GPU 训练，则 `batch size` 的大小可以等于 GPU > 的数量
+> 
+> ### v3 模型
+> 由于单个样例中的图像列表中，存在一些图像和标签关系不大，或者是噪声容易影响模型误判，且初版模型中直接将所有图像> 特征拼接起来，没有进行有效的筛选。
+> 
+> 因此 v3 模型中对此进行升级。对于一个样例的每个不同的图像，经过图像编码器后，再次设置一个模块去预测这个图像的重> 要性标签。然后选取 top_k 个图像特征，与对应的表格特征拼接，得到一个融合特征，并用这个融和特征进行最终分类，得> 到一个概率值。而不是每个图像特征都用于进行拼接计算，太过于耗显存。
+> 
+> 当然拼接只是其中一个融合方法，你也可以设置使用交叉注意力机制进行融合，如果选择这个方式，则对应 v3.5 模型。
 
 ### v4 模型
 在 v3 模型的基础上，进一步优化，例如使用注意力机制进行图像特征的筛选，而不是使用 top_k 个图像特征，仿照 DETR 类似的，使用 query 对图像特征进行查询，通过 query 与图像特征进行交叉注意力计算，得到最终用于与表格特征进行融合的图像特征，并用这个融和特征进行最终分类，得到一个概率值。
 
 在此基础上进一步升级，该模型为 v4.5，在使用 query 与图像特征进行交叉注意力的计算的时候，将表格特征一并加进去，一起参与注意力计算，最终得到一个更好的融合特征用于做最后的分类。
+
+**后续一般使用 `model_v4_5` 进行实验**
 
 
 ## pipeline 相关
@@ -81,14 +83,20 @@ ROP 只有0，1，因此这是二分类任务。
 其中准确率还要附带一个在最佳准确率下的最佳阈值
 
 ## 文件描述
-`processed*` 开头的 dataset 文件夹一般包含处理好后的数据集文件，以 `json` 格式存储。
-`raw_dataset` 表示原始数据集的位置
-`weight_dir` 表示训练好后的模型权重和 log 保存位置，其中 `README.md` 包含了模型的详细信息。
-`data_loader.py`, `process_dataset.py` 包含了处理数据集的逻辑
-`model.py` 包含了模型的定义
-`train.py` 包含了训练的逻辑
-`test.py` 包含了测试的逻辑
-`eda.py` 包含了数据集的探索性分析逻辑
+- `processed*` 开头的 dataset 文件夹一般包含处理好后的数据集文件，在 `combined` 目录下以 `json` 格式存储。
+- `raw_dataset` 表示原始数据集的位置
+- `weight_dir` 表示训练好后的模型权重和 log 保存位置，其中 `README.md` 包含了模型的详细信息。
+- `data_loader.py`, `process_dataset.py` 包含了处理数据集的逻辑
+- `model.py` 包含了模型的定义
+- `train.py` 包含了训练的逻辑
+- `test.py` 包含了测试的逻辑
+- `eda.py` 包含了数据集的探索性分析逻辑
+- `config.yaml` 包含了模型的超参数配置以及一些数据集读取路径和权重保存路径
+
+## 任务目标
+存在三种标签 `ROP`，`是否治疗`, `是否复发`，实际上要求使用一个模型针对不同的标签，训练三个分类器出来。
+
+默认的任务标签为 `ROP`，其他两个标签为 `是否治疗` 和 `是否复发`。后续带有 `version_2` 或者 `version_3` 的表示不同的任务标签
 
 
 # 启动命令
@@ -111,4 +119,58 @@ uv run python train.py --debug false --config config_version_3.yaml --save_dir w
 
 ```bash
 uv run python test_model.py --config config_version_3.yaml --model_path weight_dir/models_v4_5_version_3_e40/best_model.pth --model v4.5 --image_encoder resnet34 --gpu 0 --use_denoise false
+```
+
+## 可视化
+主要是图像的 grad-cam 以及注意力机制的可视化。
+```bash
+uv run python model_visual.py --config config_version_1.yaml --model_path weight_dir/models_v4_5_rerun/best_model.pth --model v4.5 --image_encoder resnet34 --gpu 0 --use_denoise false --batch_size 1 --method attention
+```
+
+```bash
+uv run python model_visual.py --config config_version_1.yaml --model_path weight_dir/models_v4_5_rerun/best_model.pth --model v4.5 --image_encoder resnet34 --gpu 0 --use_denoise false --batch_size 1 --method gradcam
+```
+
+
+# 单独为 image 设置一套 pipeline
+一般以 `train_image.py` 为例，后续添加了 `_image` 后缀。
+
+## training
+
+```bash
+uv run python train_image.py --debug true --config config_version_1.yaml --save_dir weight_dir/Image/models_image_v4_5_version_1_e10 --model v4.5 --image_encoder resnet34 --gpu 2 --use_denoise false
+
+uv run python train_image.py --debug false --config config_version_1.yaml --save_dir weight_dir/Image/models_image_v4_5_version_1_e40 --model v4.5 --image_encoder resnet34 --gpu 2 --use_denoise false
+
+uv run python train_image.py --debug false --config config_version_2.yaml --save_dir weight_dir/Image/models_image_v4_5_version_2_e40 --model v4.5 --image_encoder resnet34 --gpu 1 --use_denoise false
+
+uv run python train_image.py --debug false --config config_version_3.yaml --save_dir weight_dir/Image/models_image_v4_5_version_3_e40 --model v4.5 --image_encoder resnet34 --gpu 3 --use_denoise false
+```
+
+## test
+
+```bash
+uv run python test_model_image.py --config config_version_1.yaml --model_path weight_dir/Image/models_image_v4_5_version_1_e30/best_model.pth --image_encoder resnet34 --gpu 1 --use_denoise false
+```
+
+
+# 单独为 table 设计一套 pipeline
+一般以 `train_table.py` 为例，后续添加了 `_table` 后缀。
+
+## training
+```bash
+uv run python train_table.py --config config_version_1.yaml --save_dir weight_dir/Table/models_table_v4_5_version_1_e40 --model v4.5 --image_encoder resnet34 --gpu 2 --use_denoise false
+```
+
+```bash
+uv run python train_table.py --config config_version_2.yaml --save_dir weight_dir/Table/models_table_v4_5_version_2_e40 --model v4.5 --image_encoder resnet34 --gpu 0 --use_denoise false
+```
+
+```bash
+uv run python train_table.py --config config_version_3.yaml --save_dir weight_dir/Table/models_table_v4_5_version_3_e40 --model v4.5 --image_encoder resnet34 --gpu 2 --use_denoise false
+```
+
+## test
+```bash 
+uv run python test_model_table.py --config config_version_1.yaml --model_path weight_dir/Table/models_table_v4_5_version_1_e40 --image_encoder resnet34 --gpu 0 --use_denoise false
 ```

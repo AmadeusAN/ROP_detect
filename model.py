@@ -1118,7 +1118,7 @@ class ROPModelV4_5(nn.Module):
             queries = self.query_embedding(
                 torch.arange(self.num_queries, device=combined_features.device)
             )
-            # 形状: (num_queries, image_feature_dim)
+            # 形状: (num_queries, image_feature_dim)    (10, 512)
 
             # 使用交叉注意力机制
             # 注意：MultiheadAttention 期望输入形状为 (seq_len, batch_size, embed_dim)

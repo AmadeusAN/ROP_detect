@@ -9,7 +9,14 @@ from pathlib import Path
 
 
 class ROPDataset(Dataset):
-    def __init__(self, data_file, config: str, transform=None, use_denoise=False):
+    def __init__(
+        self,
+        data_file,
+        config: str,
+        transform=None,
+        use_denoise=False,
+        only_table: bool = False,
+    ):
         """初始化数据集"""
         with open(data_file, "r", encoding="utf-8") as f:
             self.data = json.load(f)
@@ -18,6 +25,7 @@ class ROPDataset(Dataset):
         with open(config, "r", encoding="utf-8") as f:
             self.config = yaml.safe_load(f)
 
+        self.only_table = only_table
         # 选择预处理步骤
         if transform:
             self.transform = transform
@@ -107,41 +115,42 @@ class ROPDataset(Dataset):
             )
         images = []
 
-        # 检查图像目录是否存在
-        if os.path.exists(image_dir) and os.path.isdir(image_dir):
-            # 遍历图像目录中的所有图像文件
-            for file in os.listdir(image_dir):
-                if file.endswith((".jpg", ".jpeg", ".png", ".bmp")):
-                    image_path = os.path.join(image_dir, file)
-                    try:
-                        # 尝试打开图像
-                        image = Image.open(image_path)
-                        # 确保图像可以被转换为RGB
-                        image = image.convert("RGB")
-                        if self.transform:
-                            image = self.transform(image)
-                        images.append(image)
-                    except Exception as e:
-                        print(f"加载图像 {image_path} 失败: {e}")
-                        # 继续处理其他图像，跳过损坏的图像
-                        continue
-        else:
-            print(f"图像目录不存在: {image_dir}")
+        if not self.only_table:
+            # 检查图像目录是否存在
+            if os.path.exists(image_dir) and os.path.isdir(image_dir):
+                # 遍历图像目录中的所有图像文件
+                for file in os.listdir(image_dir):
+                    if file.endswith((".jpg", ".jpeg", ".png", ".bmp")):
+                        image_path = os.path.join(image_dir, file)
+                        try:
+                            # 尝试打开图像
+                            image = Image.open(image_path)
+                            # 确保图像可以被转换为RGB
+                            image = image.convert("RGB")
+                            if self.transform:
+                                image = self.transform(image)
+                            images.append(image)
+                        except Exception as e:
+                            print(f"加载图像 {image_path} 失败: {e}")
+                            # 继续处理其他图像，跳过损坏的图像
+                            continue
+            else:
+                print(f"图像目录不存在: {image_dir}")
 
-        # 计算实际图像数目
-        image_count = len(images)
+            # 计算实际图像数目
+            image_count = len(images)
 
-        # 如果没有图像，返回空列表
-        if not images:
-            return (
-                torch.tensor([]),
-                torch.tensor([]),
-                torch.tensor(item["label"]),
-                torch.tensor(0),
-            )
+            # 如果没有图像，返回空列表
+            if not images:
+                return (
+                    torch.tensor([]),
+                    torch.tensor([]),
+                    torch.tensor(item["label"]),
+                    torch.tensor(0),
+                )
 
-        # 转换图像列表为张量
-        images = torch.stack(images)
+            # 转换图像列表为张量
+            images = torch.stack(images)
 
         # 提取表格特征
         tabular_features = list(item["tabular_features"].values())
@@ -153,6 +162,9 @@ class ROPDataset(Dataset):
 
         # 提取标签
         label = torch.tensor(item["label"], dtype=torch.float32)
+
+        if self.only_table:
+            return [], tabular_features, label, torch.tensor(0)
 
         return images, tabular_features, label, torch.tensor(image_count)
 
@@ -199,12 +211,24 @@ def collate_fn(batch):
     return padded_images, tabular_features, labels, image_counts
 
 
-def get_data_loader(data_file, config, batch_size=32, shuffle=True, use_denoise=False):
+def get_data_loader(
+    data_file,
+    config,
+    batch_size=32,
+    shuffle=True,
+    use_denoise=False,
+    only_table: bool = False,
+):
     """获取数据加载器"""
-    dataset = ROPDataset(data_file, config, use_denoise=use_denoise)
-    data_loader = DataLoader(
-        dataset, batch_size=batch_size, shuffle=shuffle, collate_fn=collate_fn
+    dataset = ROPDataset(
+        data_file, config, use_denoise=use_denoise, only_table=only_table
     )
+    if not only_table:
+        data_loader = DataLoader(
+            dataset, batch_size=batch_size, shuffle=shuffle, collate_fn=collate_fn
+        )
+    else:
+        data_loader = DataLoader(dataset, batch_size=batch_size, shuffle=shuffle)
     return data_loader
 
 

@@ -14,12 +14,12 @@ train:
   batch_size: 2
   lr: 0.0001
   epochs: 40  # 这里尝试将epochs设置为30，看是否能提高AUC
-  save_dir: models_refined
+  save_dir: weight_dir/models_v4_5_version_3_e40
 
 # 测试配置
 test:
   batch_size: 2
-  model_path: model_refined_3/best_model.pth
+  model_path: weight_dir/models_v4_5_version_3_e40/best_model.pth
   # version 3 数据集
   test_data: processed_dataset_version_3/combined/test_data.json
 

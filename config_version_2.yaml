@@ -19,7 +19,7 @@ train:
 # 测试配置
 test:
   batch_size: 2
-  model_path: model_refined_2/best_model.pth
+  model_path: weight_dir/Table/models_table_v4_5_version_2_e30/best_model.pth
   # version 2 数据集
   test_data: processed_dataset_version_2/combined/test_data.json
 

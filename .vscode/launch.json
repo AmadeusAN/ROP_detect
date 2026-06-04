@@ -1,0 +1,79 @@
+{
+    // 使用 IntelliSense 了解相关属性。 
+    // 悬停以查看现有属性的描述。
+    // 欲了解更多信息，请访问: https://go.microsoft.com/fwlink/?linkid=830387
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "test model visual",
+            "type": "python",
+            "request": "launch",
+            "program": "model_visual.py",
+            "console": "integratedTerminal",
+            "args": [
+                "--config",
+                "config_version_1.yaml",
+                "--model_path",
+                "weight_dir/models_v4_5_rerun/best_model.pth",
+                "--model",
+                "v4.5",
+                "--image_encoder",
+                "resnet34",
+                "--gpu",
+                "3",
+                "--use_denoise",
+                "false"
+            ]
+        },
+        {
+            "name": "Python: 调试当前文件",
+            "type": "python",
+            "request": "launch",
+            "program": "${file}",
+            "console": "integratedTerminal",
+            "justMyCode": true
+        },
+        {
+            "name": "train table",
+            "type": "python",
+            "request": "launch",
+            "program": "train_table.py",
+            "console": "integratedTerminal",
+            "args": [
+                "--config",
+                "config_version_2.yaml",
+                "--save_dir",
+                "weight_dir/Table/models_table_v4_5_version_2_e30",
+                "--model",
+                "v4.5",
+                "--image_encoder",
+                "resnet34",
+                "--gpu",
+                "0",
+                "--use_denoise",
+                "false",
+                "--debug",
+                "true"
+            ]
+        },
+        {
+            "name": "test table",
+            "type": "python",
+            "request": "launch",
+            "program": "test_model_table.py",
+            "console": "integratedTerminal",
+            "args": [
+                "--config",
+                "config_version_1.yaml",
+                "--model_path",
+                "weight_dir/Table/models_table_v4_5_version_1_e30",
+                "--image_encoder",
+                "resnet34",
+                "--gpu",
+                "3",
+                "--use_denoise",
+                "false"
+            ]
+        }
+    ]
+}

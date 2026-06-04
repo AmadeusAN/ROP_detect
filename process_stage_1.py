@@ -1,8 +1,7 @@
 """
-处理医院的数据集，这里还没有进行下采样
+处理医院的数据集，这里还没有进行下采样，主要是做 table 里面的示例与图像进行匹配，并生成 json 文件
 """
 
-import os
 import re
 import json
 import pandas as pd
@@ -192,8 +191,89 @@ def process_zjh():
     print(f"匹配到 {sum(1 for r in results if r['image_dir'])} 个图像文件夹")
 
 
+def process_external_sfy():
+    """处理SFY医院的数据集
+    有无 ROP和有无治疗的列都不需要做特殊处理。
+    """
+    # 定义路径
+    base_dir = Path("raw_dataset")
+    excel_file = base_dir / "external_sfy.csv"
+    image_dir = Path("/public/cjh/workspace/tmp/广东省妇幼保健院ROP数据（新）")
+    output_dir = Path("processed_dataset_external_sfy")
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    # 读取Excel文件
+    df = pd.read_csv(excel_file)
+
+    # 收集所有图像文件夹
+    image_folders = {}
+    for folder in image_dir.iterdir():
+        if folder.is_dir():
+            # 提取文件夹名称中的ID号（开头的数字）
+            folder_name = folder.name.split()
+
+            parent_idx, birth_time = folder_name[-2], folder_name[-1]
+
+            image_folders[parent_idx + "_" + birth_time] = str(folder)
+
+    # 按ID分组，收集每个ID的非空元数据
+    id_metadata = {}
+    for _, row in df.iterrows():
+        # 注意 ZJH 医院 xlsx 文件里面的 ID号前面有一个空格
+        parent_idx = str(row.get("住院号", "")).strip()
+        birth_time = str(row.get("BIRTHDATE", "")).strip()
+
+        if parent_idx and birth_time:
+            key = parent_idx + "_" + birth_time
+
+            # 匹配成功
+            if key in image_folders:
+                # 收集元数据
+                for col in df.columns:
+                    value = str(row.get(col, "")).strip()
+                    if value and value not in ["nan", "NaN", ""]:
+                        id_metadata[id_num][col.strip()] = value
+
+    # 处理每一行数据
+    results = []
+    for _, row in df.iterrows():
+        # 提取关键信息（注意列名前面有空格）
+        id_num = str(row.get(" ID号", "")).strip()
+        # 去除小数点和后面的0，确保格式与文件夹ID一致
+        if "." in id_num:
+            id_num = id_num.split(".")[0]
+
+        # 查找对应的图像文件夹
+        image_path = image_folders.get(id_num, "")
+
+        # 构建结果字典
+        result = {"image_dir": image_path, "ID": id_num}
+
+        # 添加其他列的信息，并使用该ID的非空元数据填充
+        for col in df.columns:
+            if col != " ID号":
+                # 先获取当前行的值
+                value = str(row.get(col, "")).strip()
+                # 如果当前行的值为空，尝试使用该ID的非空元数据
+                if not value or value in ["nan", "NaN", ""]:
+                    if id_num in id_metadata and col in id_metadata[id_num]:
+                        value = id_metadata[id_num][col.strip()]
+                result[col.strip()] = value
+
+        results.append(result)
+
+    # 保存结果
+    output_file = output_dir / "dataset.json"
+    with open(output_file, "w", encoding="utf-8") as f:
+        json.dump(results, f, ensure_ascii=False, indent=2)
+
+    print(f"ZJH医院数据集处理完成，保存到 {output_file}")
+    print(f"匹配到 {sum(1 for r in results if r['image_dir'])} 个图像文件夹")
+
+
 if __name__ == "__main__":
     print("开始处理数据集...")
-    process_gdph()
+    # process_gdph()
     # process_zjh()
+    process_external_sfy()
     print("所有数据集处理完成！")
