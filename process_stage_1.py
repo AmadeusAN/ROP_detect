@@ -207,57 +207,59 @@ def process_external_sfy():
 
     # 收集所有图像文件夹
     image_folders = {}
+
+    last_check = dict()
     for folder in image_dir.iterdir():
         if folder.is_dir():
             # 提取文件夹名称中的ID号（开头的数字）
             folder_name = folder.name.split()
 
-            parent_idx, birth_time = folder_name[-2], folder_name[-1]
+            parent_idx, check_time = folder_name[-2], folder_name[-1]
 
-            image_folders[parent_idx + "_" + birth_time] = str(folder)
+            if parent_idx not in last_check or check_time < last_check[parent_idx]:
+                last_check[parent_idx] = str(folder)
+                image_folders[parent_idx] = str(folder)
 
     # 按ID分组，收集每个ID的非空元数据
-    id_metadata = {}
-    for _, row in df.iterrows():
-        # 注意 ZJH 医院 xlsx 文件里面的 ID号前面有一个空格
-        parent_idx = str(row.get("住院号", "")).strip()
-        birth_time = str(row.get("BIRTHDATE", "")).strip()
+    # id_metadata = {}
+    # for _, row in df.iterrows():
+    #     # 注意 ZJH 医院 xlsx 文件里面的 ID号前面有一个空格
+    #     parent_idx = str(row.get("住院号", "")).strip()
+    #     birth_time = str(row.get("BIRTHDATE", "")).strip()
 
-        if parent_idx and birth_time:
-            key = parent_idx + "_" + birth_time
+    #     if parent_idx and birth_time:
+    #         key = parent_idx + "_" + birth_time
 
-            # 匹配成功
-            if key in image_folders:
-                # 收集元数据
-                for col in df.columns:
-                    value = str(row.get(col, "")).strip()
-                    if value and value not in ["nan", "NaN", ""]:
-                        id_metadata[id_num][col.strip()] = value
+    #         # 匹配成功
+    #         if key in image_folders:
+    #             # 收集元数据
+    #             for col in df.columns:
+    #                 value = str(row.get(col, "")).strip()
+    #                 if value and value not in ["nan", "NaN", ""]:
+    #                     id_metadata[id_num][col.strip()] = value
 
     # 处理每一行数据
     results = []
     for _, row in df.iterrows():
         # 提取关键信息（注意列名前面有空格）
-        id_num = str(row.get(" ID号", "")).strip()
-        # 去除小数点和后面的0，确保格式与文件夹ID一致
-        if "." in id_num:
-            id_num = id_num.split(".")[0]
+        id_num = str(row.get("住院号", "")).strip()
 
+        key = id_num
         # 查找对应的图像文件夹
-        image_path = image_folders.get(id_num, "")
+        image_path = image_folders.get(key, None)
+
+        if not image_path:
+            continue
 
         # 构建结果字典
         result = {"image_dir": image_path, "ID": id_num}
 
         # 添加其他列的信息，并使用该ID的非空元数据填充
         for col in df.columns:
-            if col != " ID号":
+            if col != "住院号":
                 # 先获取当前行的值
                 value = str(row.get(col, "")).strip()
                 # 如果当前行的值为空，尝试使用该ID的非空元数据
-                if not value or value in ["nan", "NaN", ""]:
-                    if id_num in id_metadata and col in id_metadata[id_num]:
-                        value = id_metadata[id_num][col.strip()]
                 result[col.strip()] = value
 
         results.append(result)

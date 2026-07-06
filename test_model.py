@@ -17,20 +17,9 @@ from sklearn.metrics import (
     roc_curve,
 )
 import numpy as np
-from pathlib import Path
 from tqdm import tqdm
-import plotly.graph_objects as go
-import plotly.io as pio
-
-# 设置 Plotly 渲染器为静态图片，确保分辨率清晰
-pio.kaleido.scope.default_format = "png"
-pio.kaleido.scope.default_width = 1200
-pio.kaleido.scope.default_height = 800
-
-# 先不设置GPU，稍后根据命令行参数设置
-# os.environ["CUDA_VISIBLE_DEVICES"] = "0"
-
 from data_loader import get_data_loader
+from visual.roc_utils import plot_and_save_roc_curve
 from model import (
     ROPModel,
     ROPModelV2,
@@ -40,49 +29,8 @@ from model import (
     ROPModelV4_5,
 )
 
-
-def plot_roc_curve(fpr, tpr, auc, log_name, model_name):
-    """使用 Plotly 绘制 ROC 曲线并保存为文件"""
-    # 创建 ROC 曲线
-    fig = go.Figure()
-
-    # 添加 ROC 曲线
-    fig.add_trace(
-        go.Scatter(
-            x=fpr,
-            y=tpr,
-            mode="lines",
-            name=f"{model_name} (AUC = {auc:.4f})",
-            line=dict(color="blue", width=2),
-        )
-    )
-
-    # 添加对角线
-    fig.add_trace(
-        go.Scatter(
-            x=[0, 1],
-            y=[0, 1],
-            mode="lines",
-            name="随机猜测",
-            line=dict(color="gray", width=1, dash="dash"),
-        )
-    )
-
-    # 设置布局
-    fig.update_layout(
-        title=f"{log_name}",
-        xaxis_title="假阳性率 (FPR)",
-        yaxis_title="真阳性率 (TPR)",
-        xaxis=dict(range=[0, 1]),
-        yaxis=dict(range=[0, 1]),
-        legend=dict(x=0.01, y=0.99),
-        margin=dict(l=50, r=50, t=80, b=50),
-        template="plotly_white",
-    )
-
-    # 保存为文件
-    fig.write_image(f"{model_name}_{log_name}.png", scale=3)
-    print(f"ROC 曲线已保存为: {model_name}_{log_name}.png")
+# 先不设置GPU，稍后根据命令行参数设置
+# os.environ["CUDA_VISIBLE_DEVICES"] = "0"
 
 
 def calculate_metrics(y_true, y_pred, y_score):
@@ -215,11 +163,7 @@ def test_model(
 
     # 加载模型权重，处理 DataParallel 包装的情况
     print(f"加载模型权重: {model_path}")
-    if isinstance(model, nn.DataParallel):
-        model.module.load_state_dict(torch.load(model_path, map_location=device))
-    else:
-        model.load_state_dict(torch.load(model_path, map_location=device))
-
+    model.load_state_dict(torch.load(model_path, map_location=device))
     model.eval()
 
     # 收集预测结果
@@ -267,13 +211,15 @@ def test_model(
 
     # 绘制 AUC 曲线
     if auc_curve_name:
-        plot_roc_curve(
+        image_path, data_path = plot_and_save_roc_curve(
             metrics["FPR"],
             metrics["TPR"],
             metrics["AUC"],
             auc_curve_name,
             model_version,
         )
+        print(f"ROC 曲线已保存为: {image_path}")
+        print(f"ROC 曲线数据已保存为: {data_path}")
 
     # 打印结果
     print("\n测试结果:")
@@ -377,13 +323,7 @@ if __name__ == "__main__":
     model_path = (
         args.model_path if args.model_path else config_yaml["test"]["model_path"]
     )
-    test_data = (
-        args.test_data
-        if args.test_data
-        else os.path.join(
-            config_yaml["processed_data_path"]["combined"], "test_data.json"
-        )
-    )
+    test_data = args.test_data if args.test_data else config_yaml["test"]["test_data"]
     val_data = (
         args.val_data
         if args.val_data
@@ -396,27 +336,28 @@ if __name__ == "__main__":
     )
 
     # 测试验证集
-    # print("\n=== 验证集测试结果 ===")
-    # test_model(
-    #     model_path,
-    #     val_data,
-    #     batch_size,
-    #     model_version=args.model,
-    #     image_encoder=args.image_encoder,
-    #     use_denoise=args.use_denoise,
-    #     config=args.config,
-    #     auc_curve_name=args.auc_curve_name,
-    # )
-
-    # 测试测试集
-    print("\n=== 测试集测试结果 ===")
-    test_model(
-        model_path,
-        test_data,
-        batch_size,
-        model_version=args.model,
-        image_encoder=args.image_encoder,
-        use_denoise=args.use_denoise,
-        config=args.config,
-        auc_curve_name=args.auc_curve_name,
-    )
+    print("\n=== 验证集测试结果 ===")
+    if "内部" in args.auc_curve_name:
+        test_model(
+            model_path,
+            val_data,
+            batch_size,
+            model_version=args.model,
+            image_encoder=args.image_encoder,
+            use_denoise=args.use_denoise,
+            config=args.config,
+            auc_curve_name=args.auc_curve_name,
+        )
+    else:
+        # 测试测试集
+        print("\n=== 测试集测试结果 ===")
+        test_model(
+            model_path,
+            test_data,
+            batch_size,
+            model_version=args.model,
+            image_encoder=args.image_encoder,
+            use_denoise=args.use_denoise,
+            config=args.config,
+            auc_curve_name=args.auc_curve_name,
+        )

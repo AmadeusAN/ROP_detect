@@ -43,8 +43,12 @@ def analyze_label_distribution():
 
         print(f"{dataset_name}数据集:")
         print(f"  总样本数: {total_count}")
-        print(f"  正样本数: {positive_count} ({positive_count/total_count*100:.2f}%)")
-        print(f"  负样本数: {negative_count} ({negative_count/total_count*100:.2f}%)")
+        print(
+            f"  正样本数: {positive_count} ({positive_count / total_count * 100:.2f}%)"
+        )
+        print(
+            f"  负样本数: {negative_count} ({negative_count / total_count * 100:.2f}%)"
+        )
         print()
 
     # 计算总体标签分布
@@ -54,8 +58,8 @@ def analyze_label_distribution():
 
     print("总体数据集:")
     print(f"  总样本数: {total_count}")
-    print(f"  正样本数: {positive_count} ({positive_count/total_count*100:.2f}%)")
-    print(f"  负样本数: {negative_count} ({negative_count/total_count*100:.2f}%)")
+    print(f"  正样本数: {positive_count} ({positive_count / total_count * 100:.2f}%)")
+    print(f"  负样本数: {negative_count} ({negative_count / total_count * 100:.2f}%)")
     print()
 
     # 检查是否存在类别不平衡
@@ -220,8 +224,12 @@ def analyze_original_datasets():
 
         print(f"{dataset_name}数据集:")
         print(f"  总样本数: {total_count}")
-        print(f"  正样本数: {positive_count} ({positive_count/total_count*100:.2f}%)")
-        print(f"  负样本数: {negative_count} ({negative_count/total_count*100:.2f}%)")
+        print(
+            f"  正样本数: {positive_count} ({positive_count / total_count * 100:.2f}%)"
+        )
+        print(
+            f"  负样本数: {negative_count} ({negative_count / total_count * 100:.2f}%)"
+        )
         print()
 
     # 计算总体标签分布
@@ -231,8 +239,8 @@ def analyze_original_datasets():
 
     print("原始合并数据集（下采样之前）:")
     print(f"  总样本数: {total_count}")
-    print(f"  正样本数: {positive_count} ({positive_count/total_count*100:.2f}%)")
-    print(f"  负样本数: {negative_count} ({negative_count/total_count*100:.2f}%)")
+    print(f"  正样本数: {positive_count} ({positive_count / total_count * 100:.2f}%)")
+    print(f"  负样本数: {negative_count} ({negative_count / total_count * 100:.2f}%)")
     print()
 
     # 检查是否存在类别不平衡

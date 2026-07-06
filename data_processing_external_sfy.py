@@ -1,0 +1,282 @@
+import json
+import os
+import random
+from pathlib import Path
+import numpy as np
+
+# setting global seed
+seed = 42
+random.seed(seed)
+np.random.seed(seed)
+os.environ["PYTHONHASHSEED"] = str(seed)
+
+
+class DataProcessor:
+    def __init__(self, sfy_json):
+        self.sfy_json = sfy_json
+        self.sfy_data = []
+        self.train_data = []
+        self.val_data = []
+        self.test_data = []
+
+    def load_data(self):
+        """加载JSON文件的数据"""
+        with open(self.sfy_json, "r", encoding="utf-8") as f:
+            sfy_data = json.load(f)
+        return sfy_data
+
+    def map_labels(self, item):
+        """映射标签，确保一致性"""
+        # 提取ROP标签
+        rop_label = None
+
+        # 检查不同可能的键名
+        if "ROP" in item:
+            rop_label = int(float(item["ROP"]))
+        elif "有无rop" in item:
+            rop_label = int(float(item["有无rop"]))
+
+        # 提取其他标签信息
+        other_labels = {
+            "分区": item.get("分区", 0),
+            "分期": item.get("分期", 0),
+            "Plus": item.get("Plus（0=无、1=有、2=AP-ROP）", 0),
+            "是否治疗": item.get("是否治疗", item.get("有无治疗", 0)),
+            "是否复发": item.get("是否复发", 0),
+        }
+
+        return rop_label, other_labels
+
+    def safe_float_conversion(self, value):
+        """安全地将值转换为浮点数"""
+        if value is None:
+            return 0.0
+        try:
+            # 清理字符串，移除非数字字符
+            cleaned_value = "".join(
+                c for c in str(value) if c.isdigit() or c == "." or c == "-"
+            )
+            return float(cleaned_value)
+        except (ValueError, TypeError):
+            return 0.0
+
+    def extract_tabular_features(self, item):
+        """提取表格特征"""
+        features = {}
+
+        # 基本特征 - SFY数据集列名映射
+        features["性别"] = self.safe_float_conversion(
+            item.get("SEX（女0男1）", item.get("性别", 0))
+        )
+        features["出生体重"] = self.safe_float_conversion(
+            item.get("出生体重(g)", item.get("出生体重", 0))
+        )
+        features["出生胎龄"] = self.safe_float_conversion(
+            item.get("出生胎龄", item.get("胎龄", 0))
+        )
+
+        # 阿氏评分
+        features["阿氏评分1min"] = self.safe_float_conversion(item.get("阿氏评分1M", 0))
+        features["阿氏评分5min"] = self.safe_float_conversion(item.get("阿氏评分5M", 0))
+
+        # 并发症
+        features["小于胎龄"] = self.safe_float_conversion(item.get("小于胎龄", 0))
+        features["宫内窘迫"] = self.safe_float_conversion(item.get("宫内窘迫", 0))
+        features["出生窒息"] = self.safe_float_conversion(item.get("窒息", 0))
+        features["新生儿呼吸窘迫综合症"] = self.safe_float_conversion(
+            item.get("新生儿呼吸窘迫综合征", 0)
+        )
+        features["支气管肺发育不良"] = self.safe_float_conversion(
+            item.get("支气管肺发育不良", 0)
+        )
+        features["非创伤性新生儿脑室内出血"] = self.safe_float_conversion(
+            item.get("非创伤性新生儿脑室内出血", 0)
+        )
+        features["败血症"] = self.safe_float_conversion(item.get("败血症", 0))
+        features["缺血缺氧性脑病"] = self.safe_float_conversion(
+            item.get("缺血缺氧性脑病", 0)
+        )
+        features["新生儿肺炎"] = self.safe_float_conversion(item.get("肺炎", 0))
+        features["坏死性小肠结肠炎"] = self.safe_float_conversion(
+            item.get("坏死性小肠结肠炎", 0)
+        )
+        features["动脉导管未闭"] = self.safe_float_conversion(
+            item.get("动脉导管未闭", 0)
+        )
+        features["病理性黄疸"] = self.safe_float_conversion(item.get("病理性黄疸", 0))
+
+        # 母亲因素
+        features["母亲年龄"] = self.safe_float_conversion(item.get("母亲年龄", 0))
+        features["剖宫产术新生儿"] = self.safe_float_conversion(item.get("剖宫产", 0))
+        features["多胎妊娠"] = self.safe_float_conversion(item.get("多胎", 0))
+        features["试管婴儿IVF-ET"] = self.safe_float_conversion(item.get("试管", 0))
+        features["妊娠期高血压"] = self.safe_float_conversion(
+            item.get("妊娠期高血压", 0)
+        )
+        features["妊娠期糖尿病"] = self.safe_float_conversion(
+            item.get("妊娠期糖尿病", 0)
+        )
+        features["宫内感染"] = self.safe_float_conversion(item.get("感染", 0))
+        features["糖皮质激素治疗"] = self.safe_float_conversion(
+            item.get("糖皮质激素治疗", 0)
+        )
+
+        # 实验室指标
+        features["白细胞计数"] = self.safe_float_conversion(item.get("白细胞计数", 0))
+        features["红细胞计数"] = self.safe_float_conversion(item.get("红细胞计数", 0))
+        features["血红蛋白量"] = self.safe_float_conversion(item.get("血红蛋白", 0))
+        features["血细胞压积"] = self.safe_float_conversion(item.get("红细胞比容", 0))
+        features["血小板计数"] = self.safe_float_conversion(item.get("血小板", 0))
+        features["中性粒细胞计数"] = self.safe_float_conversion(
+            item.get("中性粒细胞计数", 0)
+        )
+        features["淋巴细胞计数"] = self.safe_float_conversion(
+            item.get("淋巴细胞计数", 0)
+        )
+        features["单核细胞计数"] = self.safe_float_conversion(
+            item.get("单核细胞计数", 0)
+        )
+        features["总胆红素"] = self.safe_float_conversion(item.get("总胆红素", 0))
+
+        return features
+
+    def process_datasets(self):
+        """处理两个数据集，分别保存"""
+        raw_sfy_data = self.load_data()
+
+        # 处理SFY数据
+        for item in raw_sfy_data:
+            if item["image_dir"]:
+                rop_label, other_labels = self.map_labels(item)
+                if rop_label is not None:
+                    features = self.extract_tabular_features(item)
+                    self.sfy_data.append(
+                        {
+                            "image_dir": item["image_dir"],
+                            "label": rop_label,
+                            "other_labels": other_labels,
+                            "tabular_features": features,
+                        }
+                    )
+
+        print(f"SFY数据集大小: {len(self.sfy_data)}")
+        print(
+            f"SFY阳性样本数量: {sum(1 for item in self.sfy_data if item['label'] == 1)}"
+        )
+        print(
+            f"SFY阴性样本数量: {sum(1 for item in self.sfy_data if item['label'] == 0)}"
+        )
+
+    def output_raw_dataset(self, output_dir: Path, balance=True):
+        """输出原始数据集"""
+        if balance:
+            self.sfy_data = self.balance_dataset(self.sfy_data)
+        with open(
+            output_dir / f"test_data{'balance' if balance else ''}.json", "w"
+        ) as f:
+            json.dump(self.sfy_data, f, ensure_ascii=False, indent=4)
+
+    def balance_dataset(self, data, max_ratio=1):
+        """平衡数据集，将阴性样本数量减少到与阳性样本数量的比率不超过max_ratio，如果需要的话"""
+        # 按标签分组
+        positive_samples = [item for item in data if item["label"] == 1]
+        negative_samples = [item for item in data if item["label"] == 0]
+
+        # 计算当前比率
+        current_ratio = (
+            len(negative_samples) / len(positive_samples)
+            if len(positive_samples) > 0
+            else 0
+        )
+        print(f"当前阴性样本与阳性样本的比率: {current_ratio:.2f}")
+
+        # 如果比率超过max_ratio，进行降采样
+        if current_ratio > max_ratio:
+            # 计算需要保留的阴性样本数量
+            max_negative_samples = int(len(positive_samples) * max_ratio)
+            # 随机选择阴性样本
+            random.shuffle(negative_samples)
+            negative_samples = negative_samples[:max_negative_samples]
+            # 更新数据集
+            balanced_data = positive_samples + negative_samples
+            # 打乱数据集
+            random.shuffle(balanced_data)
+
+            print(f"降采样后数据集大小: {len(balanced_data)}")
+            print(f"阳性样本数量: {len(positive_samples)}")
+            print(f"阴性样本数量: {len(negative_samples)}")
+            print(
+                f"降采样后阴性样本与阳性样本的比率: {len(negative_samples) / len(positive_samples):.2f}"
+            )
+            return balanced_data
+        return data
+
+    def split_data(self, train_size=0.8, val_size=0.2):
+        """拆分数据集为训练集、验证集和测试集
+        GDPH作为训练和验证集，ZJH作为测试集
+        """
+        # 平衡SFY数据集
+        balanced_sfy = self.balance_dataset(self.sfy_data, max_ratio=1.5)
+
+        # 打乱SFY数据
+        random.seed(42)
+        random.shuffle(balanced_sfy)
+
+        # 计算SFY训练和验证集的大小
+        total_sfy = len(balanced_sfy)
+        train_count = int(total_sfy * train_size)
+        val_count = total_sfy - train_count
+
+        # 分配SFY数据到训练和验证集
+        self.train_data = balanced_sfy[:train_count]
+        self.val_data = balanced_sfy[train_count:]
+
+        # 使用SFY数据作为测试集
+        # 平衡SFY数据集
+        balanced_sfy = self.balance_dataset(self.sfy_data, max_ratio=1.5)
+        self.test_data = balanced_sfy
+
+        # 打印各集合的标签分布
+        def count_labels(data):
+            positive = sum(1 for item in data if item["label"] == 1)
+            negative = sum(1 for item in data if item["label"] == 0)
+            return positive, negative
+
+        train_pos, train_neg = count_labels(self.train_data)
+        val_pos, val_neg = count_labels(self.val_data)
+        test_pos, test_neg = count_labels(self.test_data)
+
+        print(
+            f"训练集大小: {len(self.train_data)}, 正样本: {train_pos}, 负样本: {train_neg}"
+        )
+        print(f"验证集大小: {len(self.val_data)}, 正样本: {val_pos}, 负样本: {val_neg}")
+        print(
+            f"测试集大小: {len(self.test_data)}, 正样本: {test_pos}, 负样本: {test_neg}"
+        )
+
+    def save_split_data(self, output_dir):
+        """保存拆分后的数据集"""
+        output_dir = Path(output_dir)
+        output_dir.mkdir(parents=True, exist_ok=True)
+
+        with open(output_dir / "train_data.json", "w", encoding="utf-8") as f:
+            json.dump(self.train_data, f, ensure_ascii=False, indent=2)
+
+        with open(output_dir / "val_data.json", "w", encoding="utf-8") as f:
+            json.dump(self.val_data, f, ensure_ascii=False, indent=2)
+
+        with open(output_dir / "test_data.json", "w", encoding="utf-8") as f:
+            json.dump(self.test_data, f, ensure_ascii=False, indent=2)
+
+        print(f"拆分后的数据已保存到 {output_dir}")
+
+
+if __name__ == "__main__":
+    # 初始化数据处理器
+    processor = DataProcessor("processed_dataset_external_sfy/dataset.json")
+
+    # 处理数据集
+    processor.process_datasets()
+
+    # 保存拆分后的数据
+    processor.output_raw_dataset(Path("processed_dataset_external_sfy"), balance=True)

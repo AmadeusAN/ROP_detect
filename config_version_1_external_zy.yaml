@@ -1,0 +1,27 @@
+# 配置文件
+
+# 数据集地址
+raw_data_path: /public/med/ROP/raw_dataset
+
+# 处理后的数据路径
+processed_data_path:
+  gdph: processed_dataset/GDPH/dataset.json
+  zjh: processed_dataset/ZJH/dataset.json
+  combined: processed_dataset/combined
+
+# 训练配置
+train:
+  batch_size: 2
+  lr: 0.0001
+  epochs: 10
+  save_dir: weight_dir/Table
+
+# 测试配置
+test:
+  batch_size: 2
+  model_path: weight_dir/Image/models_image_v4_5_version_1_e30/best_model.pth
+  test_data: processed_dataset_external_zy/mix_dataset.json
+
+# 模型配置
+model:
+  tabular_feature_dim: 34

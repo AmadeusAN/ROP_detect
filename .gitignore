@@ -15,3 +15,10 @@ eda_visualizations
 .venv
 weight_dir/
 output/
+
+# external resources
+*.png
+*.jpg
+*.7z
+*.zip
+*.tar

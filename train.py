@@ -62,88 +62,20 @@ class Trainer:
             shuffle=False,
             use_denoise=use_denoise,
         )
-        # self.test_loader = get_data_loader(
-        #     config["test_data"],
-        #     config_path,
-        #     batch_size=config["batch_size"],
-        #     shuffle=False,
-        #     use_denoise=use_denoise,
-        # )
         # 初始化模型
-        # 表格特征维度为34
-        if model_version == "v1":
-            log.info("使用原始模型 ROPModel")
-            self.model = ROPModel(tabular_feature_dim=34)
-        elif model_version == "v2":
-            log.info(f"使用升级模型 ROPModelV2，图像编码器: {image_encoder}")
-            # 传递 DEBUG 参数
-            debug = config.get("debug", False)
-            # 当 batch size 为 1 时，不使用 batch normalization
-            use_batch_norm = config.get("batch_size", 1) > 1
-            self.model = ROPModelV2(
-                tabular_feature_dim=34,
-                image_encoder_name=image_encoder,
-                debug=debug,
-                use_batch_norm=use_batch_norm,
-            )
-        elif model_version == "v3":
-            log.info(f"使用v3模型 ROPModelV3，图像编码器: {image_encoder}")
-            # 传递 DEBUG 参数
-            debug = config.get("debug", False)
-            # 当 batch size 为 1 时，不使用 batch normalization
-            use_batch_norm = config.get("batch_size", 1) > 1
-            self.model = ROPModelV3(
-                tabular_feature_dim=34,
-                image_encoder_name=image_encoder,
-                debug=debug,
-                use_batch_norm=use_batch_norm,
-                top_k=10,  # 默认top_k=10
-            )
-        elif model_version == "v3.5":
-            log.info(f"使用v3.5模型 ROPModelV3_5，图像编码器: {image_encoder}")
-            # 传递 DEBUG 参数
-            debug = config.get("debug", False)
-            # 当 batch size 为 1 时，不使用 batch normalization
-            use_batch_norm = config.get("batch_size", 1) > 1
-            self.model = ROPModelV3_5(
-                tabular_feature_dim=34,
-                image_encoder_name=image_encoder,
-                debug=debug,
-                use_batch_norm=use_batch_norm,
-                top_k=10,  # 默认top_k=10
-            )
-        elif model_version == "v4":
-            log.info(f"使用v4模型 ROPModelV4，图像编码器: {image_encoder}")
-            # 传递 DEBUG 参数
-            debug = config.get("debug", False)
-            # 当 batch size 为 1 时，不使用 batch normalization
-            use_batch_norm = config.get("batch_size", 1) > 1
-            self.model = ROPModelV4(
-                tabular_feature_dim=34,
-                image_encoder_name=image_encoder,
-                debug=debug,
-                use_batch_norm=use_batch_norm,
-                num_queries=10,  # 默认num_queries=10
-            )
-        elif model_version == "v4.5":
-            log.info(f"使用v4.5模型 ROPModelV4_5，图像编码器: {image_encoder}")
-            # 传递 DEBUG 参数
-            debug = config.get("debug", False)
-            # 当 batch size 为 1 时，不使用 batch normalization
-            use_batch_norm = config.get("batch_size", 1) > 1
-            self.model = ROPModelV4_5(
-                tabular_feature_dim=34,
-                image_encoder_name=image_encoder,
-                debug=debug,
-                use_batch_norm=use_batch_norm,
-                num_queries=10,  # 默认num_queries=10
-            )
+        log.info(f"使用v4.5模型 ROPModelV4_5，图像编码器: {image_encoder}")
+        # 传递 DEBUG 参数
+        debug = config.get("debug", False)
+        # 当 batch size 为 1 时，不使用 batch normalization
+        use_batch_norm = config.get("batch_size", 1) > 1
+        self.model = ROPModelV4_5(
+            tabular_feature_dim=34,
+            image_encoder_name=image_encoder,
+            debug=debug,
+            use_batch_norm=use_batch_norm,
+            num_queries=10,  # 默认num_queries=10
+        )
 
-        # 多GPU训练
-        log.info(f"使用 {torch.cuda.device_count()} 个GPU进行训练")
-        if torch.cuda.device_count() > 1:
-            log.info("使用 DataParallel 进行多GPU训练")
-            self.model = nn.DataParallel(self.model)
         self.model.to(self.device)
 
         # 定义损失函数和优化器

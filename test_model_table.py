@@ -299,26 +299,23 @@ if __name__ == "__main__":
         args.model_path if args.model_path else config_yaml["test"]["model_path"]
     )
 
-    model_path = Path(model_path) / "best_model.pth"
-    test_data = os.path.join(
-        config_yaml["processed_data_path"]["combined"], "test_data.json"
-    )
+    test_data = config_yaml["test"]["test_data"]
     val_data = os.path.join(
         config_yaml["processed_data_path"]["combined"], "val_data.json"
     )
     batch_size = config_yaml["test"]["batch_size"]
 
     # 测试验证集
-    print("\n=== 验证集测试结果 ===")
-    test_model(
-        model_path,
-        val_data,
-        batch_size,
-        image_encoder=args.image_encoder,
-        use_denoise=args.use_denoise,
-        config=args.config,
-        auc_curve_name=args.auc_curve_name,
-    )
+    # print("\n=== 验证集测试结果 ===")
+    # test_model(
+    #     model_path,
+    #     val_data,
+    #     batch_size,
+    #     image_encoder=args.image_encoder,
+    #     use_denoise=args.use_denoise,
+    #     config=args.config,
+    #     auc_curve_name=args.auc_curve_name,
+    # )
 
     # 测试测试集
     print("\n=== 测试集测试结果 ===")

@@ -1,0 +1,854 @@
+[
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/21d9b0d1-ec61-439e-92c8-40cc5fc48cef/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/21d9b0d1-ec61-439e-92c8-40cc5fc48cef/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/de6172f2-e75f-403f-9d66-76aaa6907f28/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/de6172f2-e75f-403f-9d66-76aaa6907f28/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/5c85bd96-2431-403a-bc3b-6e3ecca9a3e7/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/5c85bd96-2431-403a-bc3b-6e3ecca9a3e7/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/f800b271-b187-4001-ad6f-cee53da660f5/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/f800b271-b187-4001-ad6f-cee53da660f5/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/03319cde-0ce6-4ab8-8133-288413f2bff1/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/03319cde-0ce6-4ab8-8133-288413f2bff1/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/5bdb6688-e3df-4b8e-ab49-e21d07cefff9/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/5bdb6688-e3df-4b8e-ab49-e21d07cefff9/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/3080410f-74d9-4f4a-9376-e247179c1d2c/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/3080410f-74d9-4f4a-9376-e247179c1d2c/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/07a296b9-992f-4c8e-9caa-3447bb007b0a？/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/07a296b9-992f-4c8e-9caa-3447bb007b0a？/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/13f08e17-24f7-4bf2-8b3c-84904912e0d8/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/13f08e17-24f7-4bf2-8b3c-84904912e0d8/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/a4c0bc10-218d-499a-8ea9-d1d3713a2905/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/a4c0bc10-218d-499a-8ea9-d1d3713a2905/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/729dc081-1fbb-4d29-b81b-01395dac4361/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/729dc081-1fbb-4d29-b81b-01395dac4361/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/0819e883-d7e6-4a93-84a2-33ea33a94413/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/0819e883-d7e6-4a93-84a2-33ea33a94413/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/638d7d6d-8c34-45da-b84f-af873a057b1e/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/638d7d6d-8c34-45da-b84f-af873a057b1e/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/f0b82112-a312-41f4-a165-9f1763c76e46/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/f0b82112-a312-41f4-a165-9f1763c76e46/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/8ba60047-595f-4664-822e-fc237fd8e826/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/8ba60047-595f-4664-822e-fc237fd8e826/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/07a296b9-992f-4c8e-9caa-3447bb007b0a/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/07a296b9-992f-4c8e-9caa-3447bb007b0a/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/37499dbd-07ed-430e-a22d-6c59c5c3e1c9/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/37499dbd-07ed-430e-a22d-6c59c5c3e1c9/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/39b24c01-34e0-41d7-b95c-f09b262de07f/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/39b24c01-34e0-41d7-b95c-f09b262de07f/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/e5b33704-32e8-49b7-a0bb-987e82a4ef55/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/e5b33704-32e8-49b7-a0bb-987e82a4ef55/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/89bfbcf4-c77e-4529-be3a-24cbe7d07844/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/89bfbcf4-c77e-4529-be3a-24cbe7d07844/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/c38d35f1-1866-4cef-9b51-835eb3a3fca0/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/c38d35f1-1866-4cef-9b51-835eb3a3fca0/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/af33f90e-17b3-43fe-a25e-357080677201/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/af33f90e-17b3-43fe-a25e-357080677201/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/ba58372a-343a-43c2-bfb2-eb8d2f239f13/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/ba58372a-343a-43c2-bfb2-eb8d2f239f13/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/ccb4ede3-be52-468f-bbfe-7ab1ecb3d354/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/ccb4ede3-be52-468f-bbfe-7ab1ecb3d354/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/01762a84-40f4-413b-93ee-122f406c774e/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/01762a84-40f4-413b-93ee-122f406c774e/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/785554f3-a067-4202-8cd5-af2fcfabc66c/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/785554f3-a067-4202-8cd5-af2fcfabc66c/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/18f3f183-312f-4da0-b29d-6ad11221989d/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/18f3f183-312f-4da0-b29d-6ad11221989d/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/fc7c1199-2dc6-406e-a0e4-f1bd40be6fd9/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/fc7c1199-2dc6-406e-a0e4-f1bd40be6fd9/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/1b2814cb-29de-43e0-8e66-21d42dd63bfc/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/c98ced45-fc28-4bcd-b7d8-e357afb2abc1/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/c98ced45-fc28-4bcd-b7d8-e357afb2abc1/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/db837ec8-f97c-4104-9ac2-425a1101bb61/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/db837ec8-f97c-4104-9ac2-425a1101bb61/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/e9fe867e-a503-4278-88ad-7dc6a8e845f0/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/e9fe867e-a503-4278-88ad-7dc6a8e845f0/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/afc6a8cf-cfe0-4870-9bf7-542c499f36e4/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/afc6a8cf-cfe0-4870-9bf7-542c499f36e4/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/b9bc5d76-fcce-40a5-9f49-eadf1091e068/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/b9bc5d76-fcce-40a5-9f49-eadf1091e068/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/05ff05d0-8485-4e7c-863b-1e48f608bc14/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/05ff05d0-8485-4e7c-863b-1e48f608bc14/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/169416da-fa02-4908-b3c2-8a3d2e895473/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/169416da-fa02-4908-b3c2-8a3d2e895473/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/0e9b7859-7373-472a-8b5d-46ae992be8cb/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/0e9b7859-7373-472a-8b5d-46ae992be8cb/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/fc2323bf-42f5-4941-a496-6cc47840e54f/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/fc2323bf-42f5-4941-a496-6cc47840e54f/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/9cdb1e7d-132c-4e1b-8d77-af00308e9211/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/9cdb1e7d-132c-4e1b-8d77-af00308e9211/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/1597e10f-225e-496c-b5bb-416415a498d2/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/1597e10f-225e-496c-b5bb-416415a498d2/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/41dbfa8f-8f69-4261-afd4-b682aba4a81e/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/41dbfa8f-8f69-4261-afd4-b682aba4a81e/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/46227550-b3c0-406e-af8c-4a151287e432/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/46227550-b3c0-406e-af8c-4a151287e432/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/81e57c3f-fd69-4c0a-941f-a77c9d9a1052/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/81e57c3f-fd69-4c0a-941f-a77c9d9a1052/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/c8636fe3-f2e5-4649-a2f6-633a0e76748f/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/c8636fe3-f2e5-4649-a2f6-633a0e76748f/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/88704979-b7b8-4d2d-bc13-6c8c815a7686/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/88704979-b7b8-4d2d-bc13-6c8c815a7686/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/d977e1fe-367b-49e4-bd7e-b0490b9c4ada/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/d977e1fe-367b-49e4-bd7e-b0490b9c4ada/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/8eb56883-544e-4791-9e6e-2f8ff29320ce/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/8eb56883-544e-4791-9e6e-2f8ff29320ce/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/5214d1a0-95bd-45bd-9d85-9a1bd666292e/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/5214d1a0-95bd-45bd-9d85-9a1bd666292e/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/62f921e1-df6e-4b4a-a73e-6a324fbaeb66/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/62f921e1-df6e-4b4a-a73e-6a324fbaeb66/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/33cc406a-5360-4169-bb60-9e51232a5463/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/33cc406a-5360-4169-bb60-9e51232a5463/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/37dc337e-2d7f-4872-aa95-cd4704d0377f/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/37dc337e-2d7f-4872-aa95-cd4704d0377f/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/d8725c58-5509-44fe-96f7-f885d1906b6d/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/d8725c58-5509-44fe-96f7-f885d1906b6d/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/dd18b67d-adf4-4c26-a72c-eebf8b6f6ed7/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/dd18b67d-adf4-4c26-a72c-eebf8b6f6ed7/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/00880972-2623-4b6b-b566-aeb339b09285/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/00880972-2623-4b6b-b566-aeb339b09285/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/92751705-4d2d-4f6f-810b-d98d549f425e/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/92751705-4d2d-4f6f-810b-d98d549f425e/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/66387817-fa3c-4183-94c5-a4ddfca9d71d/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/66387817-fa3c-4183-94c5-a4ddfca9d71d/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/40a0a7d4-37e8-4f21-bea4-e28f3a4037b0/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/40a0a7d4-37e8-4f21-bea4-e28f3a4037b0/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/415b38b5-9870-4ed0-870b-d30ef112bd07/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/415b38b5-9870-4ed0-870b-d30ef112bd07/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/1d1b3540-e569-4484-9c23-3e1db773b25c/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/1d1b3540-e569-4484-9c23-3e1db773b25c/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/f911b0fc-b7be-42d0-8c17-a2245f625f2b/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/f911b0fc-b7be-42d0-8c17-a2245f625f2b/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/9cd27cf7-7b5d-4bf0-9c83-4903304c33f9/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/9cd27cf7-7b5d-4bf0-9c83-4903304c33f9/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/25bbba77-e13f-4b0b-9b2d-056f16ae633f/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/25bbba77-e13f-4b0b-9b2d-056f16ae633f/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/c0dd1e7c-1ada-4275-94ce-e13e261318a3/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/c0dd1e7c-1ada-4275-94ce-e13e261318a3/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/d0e41b63-dd90-4411-aede-b355113bf747/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/d0e41b63-dd90-4411-aede-b355113bf747/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/f2a48937-c3ed-4039-8c50-ae13b99552f2/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/f2a48937-c3ed-4039-8c50-ae13b99552f2/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/9411a5c4-b1cf-48d5-b381-4b37160b6361/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/9411a5c4-b1cf-48d5-b381-4b37160b6361/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/38c2f73f-bfa2-4d9e-b4a6-75c950a78187/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/38c2f73f-bfa2-4d9e-b4a6-75c950a78187/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/bce1a373-eb4c-4681-b639-e0eb4a21844f/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/bce1a373-eb4c-4681-b639-e0eb4a21844f/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/e4819d7f-facc-4ee4-8ac2-cc398640b06a/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/e4819d7f-facc-4ee4-8ac2-cc398640b06a/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/b074317a-d706-46ef-b7ef-ef25d2669ee8/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/b074317a-d706-46ef-b7ef-ef25d2669ee8/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/63fbc39b-abd0-4921-9057-4707c1be933f/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/63fbc39b-abd0-4921-9057-4707c1be933f/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/eb123117-f574-4110-b762-c2ceb5c2d34a/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/eb123117-f574-4110-b762-c2ceb5c2d34a/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/853dffbd-6591-43e2-8de1-2c139d992bcc/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/853dffbd-6591-43e2-8de1-2c139d992bcc/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/ee09eb67-8dec-4d3e-b117-776867ca1ffa/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/ee09eb67-8dec-4d3e-b117-776867ca1ffa/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/ac5681e5-40b2-4d17-a683-2dc59fc3317a/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/ac5681e5-40b2-4d17-a683-2dc59fc3317a/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/1848d0e2-5ef0-4c90-94e5-6b2f17c0edf9/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/1848d0e2-5ef0-4c90-94e5-6b2f17c0edf9/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/56f9f5b2-1d73-47ea-8863-e2ff2ac3acf2/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/56f9f5b2-1d73-47ea-8863-e2ff2ac3acf2/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/ff9e64c0-9a2b-492c-81ad-fb7d1c58e259/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/ff9e64c0-9a2b-492c-81ad-fb7d1c58e259/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/2295e097-66e2-432d-bbd6-37b90e059c9b/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/2295e097-66e2-432d-bbd6-37b90e059c9b/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/bc5955a8-a4c7-4306-9cc3-fef9e8534100/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/bc5955a8-a4c7-4306-9cc3-fef9e8534100/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/510a1828-2e36-475c-8833-b38fb182283a/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/510a1828-2e36-475c-8833-b38fb182283a/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/2b0729f7-f840-4e87-bd2f-9d203e83961f/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/2b0729f7-f840-4e87-bd2f-9d203e83961f/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/9536649a-407d-4a51-844e-a96d992efdc9/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/9536649a-407d-4a51-844e-a96d992efdc9/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/b932dd1d-4964-46e3-8ed7-8ef25d3c86bf/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/b932dd1d-4964-46e3-8ed7-8ef25d3c86bf/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/0cb7aecc-f5b6-481c-8701-de85c1a5c79b/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/0cb7aecc-f5b6-481c-8701-de85c1a5c79b/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/08054814-de60-4e54-b3d6-ee542492298e/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/08054814-de60-4e54-b3d6-ee542492298e/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/bac14dbc-6fd0-420f-b503-82e3c409fb51/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/bac14dbc-6fd0-420f-b503-82e3c409fb51/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/3e14fde9-4b44-4ff7-bb17-2a352454ab4a/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/3e14fde9-4b44-4ff7-bb17-2a352454ab4a/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/040b27ca-f697-47ba-81a0-e39c5e6052e2/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/040b27ca-f697-47ba-81a0-e39c5e6052e2/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/63f883a2-cb16-4fd3-a102-63755458cd5b/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/63f883a2-cb16-4fd3-a102-63755458cd5b/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/c9dc3234-0a28-4710-b087-27a3914cf921/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/c9dc3234-0a28-4710-b087-27a3914cf921/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/dcbb219e-96cd-4601-a731-ccb5f6c8afd7/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/dcbb219e-96cd-4601-a731-ccb5f6c8afd7/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/9cea53b4-7d32-42d4-872e-9cb9360ccdb1/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/9cea53b4-7d32-42d4-872e-9cb9360ccdb1/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/b123f0b1-ca28-46aa-959d-ad3fd979ac6f/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/b123f0b1-ca28-46aa-959d-ad3fd979ac6f/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/1167d10f-6831-4743-8d72-e93c96e47917/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/1167d10f-6831-4743-8d72-e93c96e47917/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/f90529e4-f540-45d2-ae51-f63b44639907/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/f90529e4-f540-45d2-ae51-f63b44639907/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/40899566-f750-475c-b674-1dcf4bbe1895/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/40899566-f750-475c-b674-1dcf4bbe1895/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/5f2f8785-6bcc-49ab-b303-d3e1996a844c/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/5f2f8785-6bcc-49ab-b303-d3e1996a844c/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/b801f152-bc7c-4523-ab61-012c81050bee/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/b801f152-bc7c-4523-ab61-012c81050bee/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/21862be3-a114-45da-a079-eb1feb680319/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/21862be3-a114-45da-a079-eb1feb680319/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/cbed95b8-920e-4d75-b89f-ac28b944725b/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/cbed95b8-920e-4d75-b89f-ac28b944725b/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/790326a0-35ba-4c30-85ba-137757020f1b/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/790326a0-35ba-4c30-85ba-137757020f1b/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/c4e7eb82-6392-4b98-bde2-0e938f666b41/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/c4e7eb82-6392-4b98-bde2-0e938f666b41/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/68e3544d-a189-4447-a2eb-bdcf56f882e4/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/68e3544d-a189-4447-a2eb-bdcf56f882e4/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/d5dda1e9-bb52-4738-86a3-3fe8628e9b8b/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/d5dda1e9-bb52-4738-86a3-3fe8628e9b8b/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/8396233f-7761-4bda-9849-a8611b40149d/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/8396233f-7761-4bda-9849-a8611b40149d/l_OS",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/f7c47c79-1bcc-47e0-8521-05372eb03a67/r_OD",
+        "有无ROP": 1
+    },
+    {
+        "image_dir": "raw_dataset/中山大学中山眼科中心-ROP病例/ROP_cases/f7c47c79-1bcc-47e0-8521-05372eb03a67/l_OS",
+        "有无ROP": 1
+    }
+]

@@ -17,21 +17,16 @@ from sklearn.metrics import (
     roc_curve,
 )
 import numpy as np
-from pathlib import Path
 from tqdm import tqdm
 import plotly.graph_objects as go
 import plotly.io as pio
-
-# 设置 Plotly 渲染器为静态图片，确保分辨率清晰
-pio.kaleido.scope.default_format = "png"
-pio.kaleido.scope.default_width = 1200
-pio.kaleido.scope.default_height = 800
-
-# 先不设置GPU，稍后根据命令行参数设置
-# os.environ["CUDA_VISIBLE_DEVICES"] = "0"
-
 from data_loader import get_data_loader
 from model_image import ROPModelV4_5_Image
+
+# 设置 Plotly 渲染器为静态图片，确保分辨率清晰
+pio.kaleido.scope.default_format = "png"  # ty:ignore[invalid-assignment]
+pio.kaleido.scope.default_width = 1200  # ty:ignore[invalid-assignment]
+pio.kaleido.scope.default_height = 800  # ty:ignore[invalid-assignment]
 
 
 def plot_roc_curve(fpr, tpr, auc, log_name, model_name):
@@ -162,11 +157,7 @@ def test_model(
 
     # 加载模型权重，处理 DataParallel 包装的情况
     print(f"加载模型权重: {model_path}")
-    if isinstance(model, nn.DataParallel):
-        model.module.load_state_dict(torch.load(model_path, map_location=device))
-    else:
-        model.load_state_dict(torch.load(model_path, map_location=device))
-
+    model.load_state_dict(torch.load(model_path, map_location=device))
     model.eval()
 
     # 收集预测结果
@@ -313,13 +304,7 @@ if __name__ == "__main__":
     model_path = (
         args.model_path if args.model_path else config_yaml["test"]["model_path"]
     )
-    test_data = (
-        args.test_data
-        if args.test_data
-        else os.path.join(
-            config_yaml["processed_data_path"]["combined"], "test_data.json"
-        )
-    )
+    test_data = args.test_data if args.test_data else config_yaml["test"]["test_data"]
     val_data = (
         args.val_data
         if args.val_data
@@ -331,26 +316,26 @@ if __name__ == "__main__":
         args.batch_size if args.batch_size else config_yaml["test"]["batch_size"]
     )
 
-    # 测试验证集
-    print("\n=== 验证集测试结果 ===")
-    test_model(
-        model_path,
-        val_data,
-        batch_size,
-        image_encoder=args.image_encoder,
-        use_denoise=args.use_denoise,
-        config=args.config,
-        auc_curve_name=args.auc_curve_name,
-    )
-
-    # 测试测试集
-    # print("\n=== 测试集测试结果 ===")
+    # # 测试验证集
+    # print("\n=== 验证集测试结果 ===")
     # test_model(
     #     model_path,
-    #     test_data,
+    #     val_data,
     #     batch_size,
     #     image_encoder=args.image_encoder,
     #     use_denoise=args.use_denoise,
     #     config=args.config,
     #     auc_curve_name=args.auc_curve_name,
     # )
+
+    # 测试测试集
+    print("\n=== 测试集测试结果 ===")
+    test_model(
+        model_path,
+        test_data,
+        batch_size,
+        image_encoder=args.image_encoder,
+        use_denoise=args.use_denoise,
+        config=args.config,
+        auc_curve_name=args.auc_curve_name,
+    )

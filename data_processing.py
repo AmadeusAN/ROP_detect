@@ -1,3 +1,7 @@
+"""
+读取经过 process_stage_1.py 处理后的 JSON 文件，处理表格列映射，生成训练集、验证集和测试集。
+"""
+
 import json
 import os
 import random
