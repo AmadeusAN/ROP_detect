@@ -75,7 +75,7 @@ class DataProcessor:
 
         # 基本特征
         features["性别"] = self.safe_float_conversion(
-            item.get(" 性别（0=男，1=女）", 0)
+            item.get("性别（0=男，1=女）", 0)
         )
         features["出生体重"] = self.safe_float_conversion(item.get("出生体重（g）", 0))
         features["出生胎龄"] = self.safe_float_conversion(item.get("出生胎龄（周）", 0))
@@ -96,7 +96,7 @@ class DataProcessor:
             item.get("新生儿呼吸窘迫综合症", 0)
         )
         features["支气管肺发育不良"] = self.safe_float_conversion(
-            item.get("支气管肺发育不良 ", 0)
+            item.get("支气管肺发育不良", 0)
         )
         features["非创伤性新生儿脑室内出血"] = self.safe_float_conversion(
             item.get("非创伤性新生儿脑室内出血", 0)
@@ -110,16 +110,16 @@ class DataProcessor:
             item.get("坏死性小肠结肠炎", 0)
         )
         features["动脉导管未闭"] = self.safe_float_conversion(
-            item.get("动脉导管未闭 ", 0)
+            item.get("动脉导管未闭", 0)
         )
         features["病理性黄疸"] = self.safe_float_conversion(item.get("病理性黄疸", 0))
 
         # 母亲因素
         features["母亲年龄"] = self.safe_float_conversion(item.get("母亲年龄", 0))
         features["剖宫产术新生儿"] = self.safe_float_conversion(
-            item.get("剖宫产术新生儿 ", 0)
+            item.get("剖宫产术新生儿", 0)
         )
-        features["多胎妊娠"] = self.safe_float_conversion(item.get("多胎妊娠 ", 0))
+        features["多胎妊娠"] = self.safe_float_conversion(item.get("多胎妊娠", 0))
         features["试管婴儿IVF-ET"] = self.safe_float_conversion(
             item.get("试管婴儿IVF-ET", 0)
         )
@@ -129,9 +129,9 @@ class DataProcessor:
         features["妊娠期糖尿病"] = self.safe_float_conversion(
             item.get("妊娠期糖尿病", 0)
         )
-        features["宫内感染"] = self.safe_float_conversion(item.get("宫内感染 ", 0))
+        features["宫内感染"] = self.safe_float_conversion(item.get("宫内感染", 0))
         features["糖皮质激素治疗"] = self.safe_float_conversion(
-            item.get("糖皮质激素治疗 ", 0)
+            item.get("糖皮质激素治疗", 0)
         )
 
         # 实验室指标

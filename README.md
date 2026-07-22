@@ -185,13 +185,19 @@ uv run python test_model.py --config config_version_3.yaml --model_path weight_d
 ## 测试 sfy
 
 ```bash
-uv run python test_model.py --config config_version_1_external_sfy.yaml --model_path weight_dir/models_v4_5_rerun/best_model.pth --model v4.5 --image_encoder resnet34 --gpu 1 --use_denoise false
+uv run python test_model.py --config config_version_1_external_sfy.yaml --model_path weight_dir/models_v4_5_rerun/best_model.pth --model v4.5 --image_encoder resnet34 --gpu 1 --use_denoise false --auc_curve_name "有无ROP（省妇幼外部测试）"
+
+uv run python test_model.py --config config_version_2_external_sfy.yaml --model_path weight_dir/models_v4_5_version_2_e40/best_model.pth --model v4.5 --image_encoder resnet34 --gpu 3 --use_denoise false --auc_curve_name "有无治疗（省妇幼外部测试）"
 
 # 测试纯视觉模型
 uv run python test_model_image.py --config config_version_1_external_sfy.yaml --model_path weight_dir/Image/models_image_v4_5_version_1_e30/best_model.pth --image_encoder resnet34 --gpu 1 --use_denoise false
 
+uv run python test_model_image.py --config config_version_2_external_sfy.yaml --model_path weight_dir/Image/models_image_v4_5_version_2_e40/best_model.pth --image_encoder resnet34 --gpu 3 --use_denoise false
+
 # 测试表格模型
 uv run python test_model_table.py --config config_version_1_external_sfy.yaml --model_path weight_dir/Table/models_table_v4_5_version_1_e40/best_model.pth --image_encoder resnet34 --gpu 0 --use_denoise false
+
+uv run python test_model_table.py --config config_version_2_external_sfy.yaml --model_path weight_dir/Table/models_table_v4_5_version_2_e40/best_model.pth --image_encoder resnet34 --gpu 3 --use_denoise false
 ```
 
 
