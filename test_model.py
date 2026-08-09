@@ -27,7 +27,11 @@ from model import (
     ROPModelV3_5,
     ROPModelV4,
     ROPModelV4_5,
+    ROPModelV5,
+    ROPModelV5_5,
 )
+
+V5_MODELS = {"v5", "v5.5"}
 
 # 先不设置GPU，稍后根据命令行参数设置
 # os.environ["CUDA_VISIBLE_DEVICES"] = "0"
@@ -84,6 +88,8 @@ def test_model(
     use_denoise=False,
     config="config.yaml",
     auc_curve_name=None,
+    retfound_ckpt="models/RETFound_mae_natureCFP.pth",
+    retfound_pretrained=True,
 ):
     """测试模型性能"""
     # 设置设备
@@ -91,7 +97,14 @@ def test_model(
     print(f"使用设备: {device}")
 
     # 加载测试数据
-    test_loader = get_data_loader(
+    if model_version in V5_MODELS:
+        from data_loader_padding import get_data_loader as get_padding_loader
+
+        loader_fn = get_padding_loader
+    else:
+        loader_fn = get_data_loader
+
+    test_loader = loader_fn(
         test_data_path,
         config=config,
         batch_size=batch_size,
@@ -153,6 +166,28 @@ def test_model(
             use_batch_norm=False,
             num_queries=10,  # 默认num_queries=10
         )
+    elif model_version == "v5":
+        print(f"使用v5模型 ROPModelV5（ST top-k），图像编码器: {image_encoder}")
+        model = ROPModelV5(
+            tabular_feature_dim=34,
+            image_encoder_name=image_encoder,
+            num_queries=8,
+            top_k=32,
+            retfound_ckpt=retfound_ckpt,
+            retfound_pretrained=retfound_pretrained,
+        )
+    elif model_version == "v5.5":
+        print(f"使用v5.5模型 ROPModelV5_5（ST top-k），图像编码器: {image_encoder}")
+        model = ROPModelV5_5(
+            tabular_feature_dim=34,
+            image_encoder_name=image_encoder,
+            num_queries=8,
+            top_k=32,
+            retfound_ckpt=retfound_ckpt,
+            retfound_pretrained=retfound_pretrained,
+        )
+    else:
+        raise ValueError(f"未知模型版本: {model_version}")
 
     # 多GPU测试
     print(f"使用 {torch.cuda.device_count()} 个GPU进行测试")
@@ -173,7 +208,12 @@ def test_model(
 
     with torch.no_grad():
         with tqdm(total=len(test_loader), desc="Testing", unit="batch") as pbar:
-            for images, tabular_features, labels, image_counts in test_loader:
+            for batch in test_loader:
+                if len(batch) == 5:
+                    images, tabular_features, labels, image_counts, image_mask = batch
+                else:
+                    images, tabular_features, labels, image_counts = batch
+                    image_mask = None
                 if images is None:
                     pbar.update(1)
                     continue
@@ -183,9 +223,17 @@ def test_model(
                 tabular_features = tabular_features.to(device)
                 labels = labels.to(device)
                 image_counts = image_counts.to(device)
+                if image_mask is not None:
+                    image_mask = image_mask.to(device)
 
                 # 前向传播
-                if model_version in ["v3", "v3.5"]:
+                if model_version in V5_MODELS:
+                    outputs = model(
+                        images, tabular_features, image_counts, image_mask=image_mask
+                    )
+                    if isinstance(outputs, tuple):
+                        outputs = outputs[0]
+                elif model_version in ["v3", "v3.5"]:
                     outputs = model(images, tabular_features, image_counts)
                 else:
                     outputs = model(images, tabular_features)
@@ -262,8 +310,8 @@ if __name__ == "__main__":
         "--model",
         type=str,
         default="v1",
-        choices=["v1", "v2", "v3", "v3.5", "v4", "v4.5"],
-        help="选择模型版本: v1 (原始模型), v2 (升级模型), v3 (带图像重要性评估), v3.5 (带交叉注意力机制), v4 (使用查询向量的注意力机制), v4.5 (表格特征参与注意力计算)",
+        choices=["v1", "v2", "v3", "v3.5", "v4", "v4.5", "v5", "v5.5"],
+        help="模型版本",
     )
     parser.add_argument(
         "--image_encoder",
@@ -278,8 +326,21 @@ if __name__ == "__main__":
             "swin_t",
             "swin_s",
             "vit_b_16",
+            "retfound",
         ],
-        help="选择图像编码器 (仅适用于v2模型)",
+        help="图像编码器；v5/v5.5 推荐 retfound",
+    )
+    parser.add_argument(
+        "--retfound_ckpt",
+        type=str,
+        default="models/RETFound_mae_natureCFP.pth",
+        help="RETFound 权重路径",
+    )
+    parser.add_argument(
+        "--retfound_pretrained",
+        type=lambda x: x.lower() == "true",
+        default=True,
+        help="是否加载 RETFound 预训练权重",
     )
     parser.add_argument(
         "--gpu",
@@ -335,29 +396,26 @@ if __name__ == "__main__":
         args.batch_size if args.batch_size else config_yaml["test"]["batch_size"]
     )
 
+    image_encoder = args.image_encoder
+    if args.model in V5_MODELS and image_encoder == "resnet34":
+        image_encoder = "retfound"
+
+    common_kwargs = dict(
+        batch_size=batch_size,
+        model_version=args.model,
+        image_encoder=image_encoder,
+        use_denoise=args.use_denoise,
+        config=args.config,
+        auc_curve_name=args.auc_curve_name,
+        retfound_ckpt=args.retfound_ckpt,
+        retfound_pretrained=args.retfound_pretrained,
+    )
+
     # 测试验证集
     print("\n=== 验证集测试结果 ===")
-    if "内部" in args.auc_curve_name:
-        test_model(
-            model_path,
-            val_data,
-            batch_size,
-            model_version=args.model,
-            image_encoder=args.image_encoder,
-            use_denoise=args.use_denoise,
-            config=args.config,
-            auc_curve_name=args.auc_curve_name,
-        )
+    if args.auc_curve_name and "内部" in args.auc_curve_name:
+        test_model(model_path, val_data, **common_kwargs)
     else:
         # 测试测试集
         print("\n=== 测试集测试结果 ===")
-        test_model(
-            model_path,
-            test_data,
-            batch_size,
-            model_version=args.model,
-            image_encoder=args.image_encoder,
-            use_denoise=args.use_denoise,
-            config=args.config,
-            auc_curve_name=args.auc_curve_name,
-        )
+        test_model(model_path, test_data, **common_kwargs)

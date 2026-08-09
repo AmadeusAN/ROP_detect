@@ -1,7 +1,14 @@
 import torch
 import torch.nn as nn
 import torchvision.models as models
-import torch.nn.functional as F
+
+from model import (
+    _TransformerDecoderBlock,
+    _V5STTopKMixin,
+    _build_image_encoder,
+    _encode_images_masked,
+    _resolve_image_mask,
+)
 
 
 class ROPModelV4_5_Image(nn.Module):
@@ -176,10 +183,76 @@ class ROPModelV4_5_Image(nn.Module):
         return final_prob
 
 
+class ROPModelV5_Image(_V5STTopKMixin, nn.Module):
+    """
+    v5 纯图像消融：去掉表格分支。
+
+    保留 ResNet18 ST top-k + RETFound + learnable query 交叉注意力 + MIL 辅助头。
+    相对完整 v5，仅移除 tabular_mlp 对 query 的条件化。
+    """
+
+    def __init__(
+        self,
+        image_encoder_name: str = "retfound",
+        num_queries: int = 8,
+        num_heads: int = 8,
+        dropout: float = 0.1,
+        top_k: int = 32,
+        tau: float = 1.0,
+        mil_weight: float = 0.5,
+        retfound_ckpt: str | None = None,
+        retfound_pretrained: bool = True,
+        **kwargs,
+    ):
+        super().__init__()
+        self.image_encoder, self.image_feature_dim = _build_image_encoder(
+            image_encoder_name,
+            retfound_ckpt=retfound_ckpt,
+            retfound_pretrained=retfound_pretrained,
+        )
+        dim = self.image_feature_dim
+        self.num_queries = num_queries
+        self._init_st_topk(
+            top_k=top_k, tau=tau, mil_weight=mil_weight, dropout=dropout
+        )
+
+        self.query_embed = nn.Embedding(num_queries, dim)
+        self.decoder = _TransformerDecoderBlock(
+            dim, num_heads=num_heads, dropout=dropout
+        )
+        self.output = nn.Sequential(
+            nn.LayerNorm(dim),
+            nn.Linear(dim, 128),
+            nn.GELU(),
+            nn.Dropout(dropout),
+            nn.Linear(128, 1),
+            nn.Sigmoid(),
+        )
+
+    def forward(self, images, image_counts=None, image_mask=None):
+        image_mask = _resolve_image_mask(images, image_counts, image_mask)
+        selected, selected_mask, soft_w, mil_prob, _ = self._score_and_select(
+            images, image_mask
+        )
+
+        image_feats = _encode_images_masked(
+            self.image_encoder, selected, selected_mask
+        )
+        image_feats = self._apply_st_to_features(image_feats, soft_w)
+
+        queries = self.query_embed.weight.unsqueeze(0).expand(images.shape[0], -1, -1)
+        key_padding_mask = ~selected_mask
+        decoded = self.decoder(
+            queries, image_feats, key_padding_mask=key_padding_mask
+        )
+        pooled = decoded.mean(dim=1)
+        main_prob = self.output(pooled)
+        return main_prob, mil_prob
+
+
 if __name__ == "__main__":
     # 测试模型
     model = ROPModelV4_5_Image()
-    # model.eval()
 
     # 生成随机输入
     batch_size = 4
@@ -192,3 +265,14 @@ if __name__ == "__main__":
     print(f"输入图像形状: {images.shape}")
     print(f"输出概率形状: {output.shape}")
     print(f"输出概率: {output}")
+
+    # v5 image smoke (no RETFound weights)
+    m5 = ROPModelV5_Image(
+        image_encoder_name="resnet34",
+        retfound_pretrained=False,
+        top_k=2,
+        num_queries=4,
+    )
+    mask = torch.ones(2, 5, dtype=torch.bool)
+    main, mil = m5(torch.randn(2, 5, 3, 224, 224), image_mask=mask)
+    print(f"v5_image main={main.shape} mil={mil.shape}")

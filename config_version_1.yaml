@@ -11,10 +11,11 @@ processed_data_path:
 
 # 训练配置
 train:
-  batch_size: 2
-  lr: 0.0001
-  epochs: 10
-  save_dir: weight_dir/Table
+  batch_size: 1
+  lr: 0.00005
+  epochs: 20
+  save_epoch: 2 # 每隔 k 个 epoch 额外保存一份 checkpoint；<=0 则关闭
+  save_dir: weight_dir/models_v5_version_1
 
 # 测试配置
 test:
@@ -25,3 +26,7 @@ test:
 # 模型配置
 model:
   tabular_feature_dim: 34
+  top_k: 16 # ST hard top-k into RETFound
+  mil_loss_weight: 0.5 # auxiliary MIL loss on scorer
+  tau_start: 2.0 # ST softmax temperature (annealed)
+  tau_end: 0.3

@@ -1366,6 +1366,398 @@ class ROPModelV4_5_ablation_featurelinearconcat(nn.Module):
         return final_prob
 
 
+# ---------------------------------------------------------------------------
+# v5 / v5.5: RETFound encoder + padding mask + LayerNorm fusion
+# ---------------------------------------------------------------------------
+
+
+class _TransformerDecoderBlock(nn.Module):
+    """Single Pre-LN cross-attention + FFN block."""
+
+    def __init__(self, dim: int, num_heads: int = 8, dropout: float = 0.1):
+        super().__init__()
+        self.norm_q = nn.LayerNorm(dim)
+        self.norm_kv = nn.LayerNorm(dim)
+        self.attn = nn.MultiheadAttention(
+            embed_dim=dim, num_heads=num_heads, dropout=dropout, batch_first=True
+        )
+        self.norm_ffn = nn.LayerNorm(dim)
+        self.ffn = nn.Sequential(
+            nn.Linear(dim, dim * 4),
+            nn.GELU(),
+            nn.Dropout(dropout),
+            nn.Linear(dim * 4, dim),
+            nn.Dropout(dropout),
+        )
+
+    def forward(self, query, kv, key_padding_mask=None):
+        q = self.norm_q(query)
+        k = self.norm_kv(kv)
+        attn_out, _ = self.attn(
+            q, k, k, key_padding_mask=key_padding_mask, need_weights=False
+        )
+        query = query + attn_out
+        query = query + self.ffn(self.norm_ffn(query))
+        return query
+
+
+class _TabularMLP(nn.Module):
+    def __init__(self, in_dim: int, out_dim: int, hidden: int = 256, dropout: float = 0.3):
+        super().__init__()
+        self.net = nn.Sequential(
+            nn.Linear(in_dim, hidden),
+            nn.LayerNorm(hidden),
+            nn.GELU(),
+            nn.Dropout(dropout),
+            nn.Linear(hidden, out_dim),
+            nn.LayerNorm(out_dim),
+        )
+
+    def forward(self, x):
+        return self.net(x)
+
+
+def _build_image_encoder(
+    image_encoder_name: str = "retfound",
+    retfound_ckpt: str | None = None,
+    retfound_pretrained: bool = True,
+):
+    """Build image encoder and return (module, feature_dim)."""
+    if image_encoder_name in ("retfound", "retfound_mae", "RETFound"):
+        from models.retfound_backbone import RETFoundEncoder, DEFAULT_CKPT
+
+        ckpt = retfound_ckpt or str(DEFAULT_CKPT)
+        encoder = RETFoundEncoder(
+            checkpoint_path=ckpt if retfound_pretrained else None,
+            pretrained=retfound_pretrained,
+        )
+        return encoder, encoder.feature_dim
+
+    # Fallbacks for ablation / debugging without RETFound weights
+    if image_encoder_name == "resnet34":
+        enc = models.resnet34(weights=models.ResNet34_Weights.DEFAULT)
+        feat_dim = 512
+        enc = nn.Sequential(*list(enc.children())[:-1], nn.Flatten())
+        return enc, feat_dim
+    if image_encoder_name == "resnet50":
+        enc = models.resnet50(weights=models.ResNet50_Weights.DEFAULT)
+        feat_dim = 2048
+        enc = nn.Sequential(*list(enc.children())[:-1], nn.Flatten())
+        return enc, feat_dim
+
+    raise ValueError(
+        f"Unsupported image_encoder for v5/v5.5: {image_encoder_name}. "
+        "Use 'retfound' (recommended), 'resnet34', or 'resnet50'."
+    )
+
+
+def _encode_images_masked(encoder, images, image_mask):
+    """
+    Encode padded image batch.
+
+    images: (B, N, 3, H, W)
+    image_mask: (B, N) bool, True = valid
+    returns: (B, N, D)
+    """
+    b, n, c, h, w = images.shape
+    device = images.device
+    if image_mask is None:
+        image_mask = torch.ones(b, n, dtype=torch.bool, device=device)
+
+    flat = images.view(b * n, c, h, w)
+    flat_mask = image_mask.view(b * n)
+    feat_dim = None
+
+    # Probe feature dim with a dummy if no valid images (should not happen)
+    if flat_mask.any():
+        valid_feats = encoder(flat[flat_mask])
+        if valid_feats.ndim > 2:
+            valid_feats = valid_feats.flatten(1)
+        feat_dim = valid_feats.shape[-1]
+        out = images.new_zeros(b * n, feat_dim)
+        out[flat_mask] = valid_feats
+    else:
+        # Fallback: run one zero image to get dim
+        probe = encoder(flat[:1])
+        if probe.ndim > 2:
+            probe = probe.flatten(1)
+        feat_dim = probe.shape[-1]
+        out = images.new_zeros(b * n, feat_dim)
+
+    return out.view(b, n, feat_dim)
+
+
+def _resolve_image_mask(images, image_counts=None, image_mask=None):
+    b, n = images.shape[:2]
+    device = images.device
+    if image_mask is not None:
+        return image_mask.bool()
+    if image_counts is not None:
+        mask = torch.arange(n, device=device).unsqueeze(0) < image_counts.unsqueeze(1)
+        return mask
+    return torch.ones(b, n, dtype=torch.bool, device=device)
+
+
+class _LightweightImageScorer(nn.Module):
+    """ResNet18 scorer: score all frames cheaply before RETFound top-k."""
+
+    def __init__(self, dropout: float = 0.1):
+        super().__init__()
+        backbone = models.resnet18(weights=models.ResNet18_Weights.DEFAULT)
+        self.feature_dim = 512
+        self.backbone = nn.Sequential(*list(backbone.children())[:-1], nn.Flatten())
+        self.score_head = nn.Sequential(
+            nn.Linear(self.feature_dim, 128),
+            nn.GELU(),
+            nn.Dropout(dropout),
+            nn.Linear(128, 1),
+        )
+
+    def forward(self, images, image_mask):
+        """
+        images: (B, N, 3, H, W)
+        image_mask: (B, N) bool
+        returns scores (B, N), feats (B, N, 512)
+        """
+        b, n, c, h, w = images.shape
+        flat = images.reshape(b * n, c, h, w)
+        flat_mask = image_mask.reshape(b * n)
+        feats = images.new_zeros(b * n, self.feature_dim)
+        if flat_mask.any():
+            feats[flat_mask] = self.backbone(flat[flat_mask])
+        feats = feats.view(b, n, self.feature_dim)
+        scores = self.score_head(feats).squeeze(-1)  # (B, N)
+        scores = scores.masked_fill(~image_mask, -1e9)
+        return scores, feats
+
+
+def _gather_images(images, indices):
+    """Gather images by indices. images (B,N,C,H,W), indices (B,K) -> (B,K,C,H,W)."""
+    b, _, c, h, w = images.shape
+    k = indices.shape[1]
+    idx = indices.unsqueeze(-1).unsqueeze(-1).unsqueeze(-1).expand(b, k, c, h, w)
+    return torch.gather(images, 1, idx)
+
+
+def straight_through_topk(
+    images, scores, image_mask, top_k: int = 32, tau: float = 1.0
+):
+    """
+    C2: hard top-k image selection in forward; soft weights for backward.
+
+    Returns:
+      selected_images: (B, K, 3, H, W)
+      selected_mask: (B, K) bool
+      soft_w: (B, K) soft weights on selected slots (ST applied later on features)
+      indices: (B, K)
+    """
+    b, n = scores.shape
+    valid_counts = image_mask.sum(dim=1).clamp(min=1)
+    k = int(min(top_k, n, int(valid_counts.min().item())))
+    k = max(k, 1)
+
+    topk_vals, indices = torch.topk(scores, k=k, dim=1)
+    selected = _gather_images(images, indices)
+    selected_mask = torch.gather(image_mask, 1, indices)
+
+    soft_w = torch.softmax(topk_vals / max(tau, 1e-4), dim=1)
+    # If some selected slots are invalid (should be rare), zero them
+    soft_w = soft_w * selected_mask.float()
+    soft_w = soft_w / soft_w.sum(dim=1, keepdim=True).clamp(min=1e-6)
+
+    return selected, selected_mask, soft_w, indices
+
+
+class _V5STTopKMixin:
+    """Shared ResNet18 scorer + ST top-k + MIL head for v5 / v5.5."""
+
+    def _init_st_topk(
+        self,
+        top_k: int = 32,
+        tau: float = 1.0,
+        mil_weight: float = 0.5,
+        dropout: float = 0.1,
+    ):
+        self.top_k = top_k
+        self.tau = tau
+        self.mil_weight = mil_weight
+        self.scorer = _LightweightImageScorer(dropout=dropout)
+        self.mil_head = nn.Sequential(
+            nn.Linear(self.scorer.feature_dim, 128),
+            nn.GELU(),
+            nn.Dropout(dropout),
+            nn.Linear(128, 1),
+            nn.Sigmoid(),
+        )
+
+    def set_tau(self, tau: float):
+        self.tau = float(tau)
+
+    def _score_and_select(self, images, image_mask):
+        scores, scorer_feats = self.scorer(images, image_mask)
+        selected, selected_mask, soft_w, indices = straight_through_topk(
+            images, scores, image_mask, top_k=self.top_k, tau=self.tau
+        )
+
+        # MIL bag prediction from scorer features (direct supervision for scorer)
+        attn = torch.softmax(scores, dim=1)  # pad already -1e9
+        bag_feat = (attn.unsqueeze(-1) * scorer_feats).sum(dim=1)
+        mil_prob = self.mil_head(bag_feat)
+
+        return selected, selected_mask, soft_w, mil_prob, scores
+
+    def _apply_st_to_features(self, feats, soft_w):
+        """
+        feats: (B, K, D) from RETFound on hard-selected images.
+        Forward uses uniform hard weights; backward uses soft_w.
+        """
+        k = feats.shape[1]
+        hard_w = torch.full_like(soft_w, 1.0 / k)
+        # Only average over valid selected slots in hard path
+        w = hard_w + soft_w - soft_w.detach()
+        return feats * w.unsqueeze(-1)
+
+
+class ROPModelV5(_V5STTopKMixin, nn.Module):
+    """
+    v5: Lightweight ST top-k selection + RETFound + table-conditioned queries.
+
+    C2: hard top-k images into RETFound; soft weights + MIL loss train the scorer.
+    """
+
+    def __init__(
+        self,
+        tabular_feature_dim: int,
+        image_encoder_name: str = "retfound",
+        num_queries: int = 8,
+        num_heads: int = 8,
+        dropout: float = 0.1,
+        top_k: int = 32,
+        tau: float = 1.0,
+        mil_weight: float = 0.5,
+        retfound_ckpt: str | None = None,
+        retfound_pretrained: bool = True,
+        **kwargs,
+    ):
+        super().__init__()
+        self.image_encoder, self.image_feature_dim = _build_image_encoder(
+            image_encoder_name,
+            retfound_ckpt=retfound_ckpt,
+            retfound_pretrained=retfound_pretrained,
+        )
+        dim = self.image_feature_dim
+        self.num_queries = num_queries
+        self._init_st_topk(
+            top_k=top_k, tau=tau, mil_weight=mil_weight, dropout=dropout
+        )
+
+        self.tabular_mlp = _TabularMLP(tabular_feature_dim, dim, dropout=dropout)
+        self.query_embed = nn.Embedding(num_queries, dim)
+        self.decoder = _TransformerDecoderBlock(dim, num_heads=num_heads, dropout=dropout)
+        self.output = nn.Sequential(
+            nn.LayerNorm(dim),
+            nn.Linear(dim, 128),
+            nn.GELU(),
+            nn.Dropout(dropout),
+            nn.Linear(128, 1),
+            nn.Sigmoid(),
+        )
+
+    def forward(self, images, tabular_features, image_counts=None, image_mask=None):
+        image_mask = _resolve_image_mask(images, image_counts, image_mask)
+        selected, selected_mask, soft_w, mil_prob, _ = self._score_and_select(
+            images, image_mask
+        )
+
+        image_feats = _encode_images_masked(
+            self.image_encoder, selected, selected_mask
+        )
+        image_feats = self._apply_st_to_features(image_feats, soft_w)
+
+        table_feats = self.tabular_mlp(tabular_features)
+        queries = self.query_embed.weight.unsqueeze(0).expand(images.shape[0], -1, -1)
+        queries = queries + table_feats.unsqueeze(1)
+
+        key_padding_mask = ~selected_mask
+        decoded = self.decoder(
+            queries, image_feats, key_padding_mask=key_padding_mask
+        )
+        pooled = decoded.mean(dim=1)
+        main_prob = self.output(pooled)
+        return main_prob, mil_prob
+
+
+class ROPModelV5_5(_V5STTopKMixin, nn.Module):
+    """
+    v5.5: ST top-k + RETFound query aggregation, then late-fuse with table.
+    """
+
+    def __init__(
+        self,
+        tabular_feature_dim: int,
+        image_encoder_name: str = "retfound",
+        num_queries: int = 8,
+        num_heads: int = 8,
+        dropout: float = 0.1,
+        table_hidden: int = 128,
+        top_k: int = 32,
+        tau: float = 1.0,
+        mil_weight: float = 0.5,
+        retfound_ckpt: str | None = None,
+        retfound_pretrained: bool = True,
+        **kwargs,
+    ):
+        super().__init__()
+        self.image_encoder, self.image_feature_dim = _build_image_encoder(
+            image_encoder_name,
+            retfound_ckpt=retfound_ckpt,
+            retfound_pretrained=retfound_pretrained,
+        )
+        dim = self.image_feature_dim
+        self.num_queries = num_queries
+        self._init_st_topk(
+            top_k=top_k, tau=tau, mil_weight=mil_weight, dropout=dropout
+        )
+
+        self.query_embed = nn.Embedding(num_queries, dim)
+        self.decoder = _TransformerDecoderBlock(dim, num_heads=num_heads, dropout=dropout)
+        self.tabular_mlp = _TabularMLP(
+            tabular_feature_dim, table_hidden, hidden=256, dropout=dropout
+        )
+        self.output = nn.Sequential(
+            nn.LayerNorm(dim + table_hidden),
+            nn.Linear(dim + table_hidden, 256),
+            nn.GELU(),
+            nn.Dropout(dropout),
+            nn.Linear(256, 64),
+            nn.GELU(),
+            nn.Linear(64, 1),
+            nn.Sigmoid(),
+        )
+
+    def forward(self, images, tabular_features, image_counts=None, image_mask=None):
+        image_mask = _resolve_image_mask(images, image_counts, image_mask)
+        selected, selected_mask, soft_w, mil_prob, _ = self._score_and_select(
+            images, image_mask
+        )
+
+        image_feats = _encode_images_masked(
+            self.image_encoder, selected, selected_mask
+        )
+        image_feats = self._apply_st_to_features(image_feats, soft_w)
+
+        queries = self.query_embed.weight.unsqueeze(0).expand(images.shape[0], -1, -1)
+        key_padding_mask = ~selected_mask
+        decoded = self.decoder(
+            queries, image_feats, key_padding_mask=key_padding_mask
+        )
+        img_vec = decoded.mean(dim=1)
+        tab_vec = self.tabular_mlp(tabular_features)
+        fused = torch.cat([img_vec, tab_vec], dim=-1)
+        main_prob = self.output(fused)
+        return main_prob, mil_prob
+
+
 if __name__ == "__main__":
     # 测试模型
     model = ROPModelV4_5_ablation_featurelinearconcat(34)  # 表格特征维度为34

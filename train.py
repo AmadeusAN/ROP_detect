@@ -1,5 +1,6 @@
 import os
 import argparse
+import random
 import yaml
 from rich import print
 
@@ -25,9 +26,13 @@ from model import (
     ROPModelV3_5,
     ROPModelV4,
     ROPModelV4_5,
+    ROPModelV5,
+    ROPModelV5_5,
 )
 
 log = getLogger(__name__)
+
+V5_MODELS = {"v5", "v5.5"}
 
 
 class Trainer:
@@ -38,44 +43,58 @@ class Trainer:
         model_version="v1",
         image_encoder="resnet34",
         use_denoise=False,
+        retfound_ckpt=None,
+        retfound_pretrained=True,
     ):
         """初始化训练器"""
         self.config = config
         self.model_version = model_version
         self.image_encoder = image_encoder
         self.use_denoise = use_denoise
+        self.retfound_ckpt = retfound_ckpt
+        self.retfound_pretrained = retfound_pretrained
 
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-        # 加载数据
-        self.train_loader = get_data_loader(
+        # 加载数据：v5/v5.5 使用带 mask 的 padding collate
+        if model_version in V5_MODELS:
+            from data_loader_padding import get_data_loader as get_padding_loader
+
+            loader_fn = get_padding_loader
+        else:
+            loader_fn = get_data_loader
+
+        self.train_loader = loader_fn(
             config["train_data"],
             config_path,
             batch_size=config["batch_size"],
             shuffle=True,
             use_denoise=use_denoise,
+            **(
+                {"max_images": None}
+                if model_version in V5_MODELS
+                else {}
+            ),
         )
-        self.val_loader = get_data_loader(
+        self.val_loader = loader_fn(
             config["val_data"],
             config_path,
             batch_size=config["batch_size"],
             shuffle=False,
             use_denoise=use_denoise,
-        )
-        # 初始化模型
-        log.info(f"使用v4.5模型 ROPModelV4_5，图像编码器: {image_encoder}")
-        # 传递 DEBUG 参数
-        debug = config.get("debug", False)
-        # 当 batch size 为 1 时，不使用 batch normalization
-        use_batch_norm = config.get("batch_size", 1) > 1
-        self.model = ROPModelV4_5(
-            tabular_feature_dim=34,
-            image_encoder_name=image_encoder,
-            debug=debug,
-            use_batch_norm=use_batch_norm,
-            num_queries=10,  # 默认num_queries=10
+            **(
+                {"max_images": None}
+                if model_version in V5_MODELS
+                else {}
+            ),
         )
 
+        debug = config.get("debug", False)
+        use_batch_norm = config.get("batch_size", 1) > 1
+        self.mil_loss_weight = float(config.get("mil_loss_weight", 0.5))
+        self.tau_start = float(config.get("tau_start", 2.0))
+        self.tau_end = float(config.get("tau_end", 0.3))
+        self.model = self._build_model(debug=debug, use_batch_norm=use_batch_norm)
         self.model.to(self.device)
 
         # 定义损失函数和优化器
@@ -88,26 +107,216 @@ class Trainer:
         self.best_model_path = Path(config["save_dir"]) / "best_model.pth"
         # 确保保存目录存在
         self.best_model_path.parent.mkdir(parents=True, exist_ok=True)
+        self.save_epoch = int(config.get("save_epoch", 0) or 0)
         log.info(f"模型保存路径: {self.best_model_path}")
+        if self.save_epoch > 0:
+            log.info(f"每隔 {self.save_epoch} 个 epoch 保存一次 checkpoint")
 
         # 最佳验证指标
         self.best_val_auc = float("nan")
+        self.start_epoch = 0
 
         # 初始化tensorboard writer
         self.writer = SummaryWriter(log_dir=os.path.join(config["save_dir"], "logs"))
 
+    def _model_state_dict(self):
+        """获取模型权重，去除可能存在的 DataParallel 包装。"""
+        return (
+            self.model.module.state_dict()
+            if isinstance(self.model, nn.DataParallel)
+            else self.model.state_dict()
+        )
+
+    def _save_state_dict(self, path: Path):
+        """保存模型权重，处理 DataParallel 包装。"""
+        torch.save(self._model_state_dict(), path)
+
+    def _save_checkpoint(self, path: Path, completed_epoch: int):
+        """保存可用于断点续训的完整训练状态。"""
+        checkpoint = {
+            "format_version": 1,
+            "epoch": completed_epoch,
+            "model_state_dict": self._model_state_dict(),
+            "optimizer_state_dict": self.optimizer.state_dict(),
+            "scheduler_state_dict": self.scheduler.state_dict(),
+            "best_val_auc": self.best_val_auc,
+            "model_version": self.model_version,
+            "image_encoder": self.image_encoder,
+            "python_rng_state": random.getstate(),
+            "numpy_rng_state": np.random.get_state(),
+            "torch_rng_state": torch.get_rng_state(),
+        }
+        if torch.cuda.is_available():
+            checkpoint["cuda_rng_state"] = torch.cuda.get_rng_state_all()
+        torch.save(checkpoint, path)
+
+    def resume(self, checkpoint_path: str):
+        """从完整 checkpoint 恢复训练；兼容旧的纯权重文件。"""
+        path = Path(checkpoint_path)
+        if not path.is_file():
+            raise FileNotFoundError(f"找不到 checkpoint: {path}")
+
+        # 先加载到 CPU，避免完整 checkpoint 在 GPU 上额外占用大量显存。
+        checkpoint = torch.load(path, map_location="cpu", weights_only=False)
+        core_model = (
+            self.model.module if isinstance(self.model, nn.DataParallel) else self.model
+        )
+
+        if not (
+            isinstance(checkpoint, dict) and "model_state_dict" in checkpoint
+        ):
+            core_model.load_state_dict(checkpoint)
+            log.warning(
+                "加载的是旧版纯权重文件，缺少 optimizer、scheduler 和 epoch 状态；"
+                "将从 epoch 0 重新计数"
+            )
+            return
+
+        saved_model_version = checkpoint.get("model_version")
+        if saved_model_version and saved_model_version != self.model_version:
+            raise ValueError(
+                f"checkpoint 模型版本为 {saved_model_version}，"
+                f"当前指定的是 {self.model_version}"
+            )
+        saved_image_encoder = checkpoint.get("image_encoder")
+        if saved_image_encoder and saved_image_encoder != self.image_encoder:
+            raise ValueError(
+                f"checkpoint 图像编码器为 {saved_image_encoder}，"
+                f"当前指定的是 {self.image_encoder}"
+            )
+
+        core_model.load_state_dict(checkpoint["model_state_dict"])
+        self.optimizer.load_state_dict(checkpoint["optimizer_state_dict"])
+        self.scheduler.load_state_dict(checkpoint["scheduler_state_dict"])
+        self.start_epoch = int(checkpoint["epoch"])
+        self.best_val_auc = checkpoint.get("best_val_auc", float("nan"))
+
+        if "python_rng_state" in checkpoint:
+            random.setstate(checkpoint["python_rng_state"])
+        if "numpy_rng_state" in checkpoint:
+            np.random.set_state(checkpoint["numpy_rng_state"])
+        if "torch_rng_state" in checkpoint:
+            torch.set_rng_state(checkpoint["torch_rng_state"])
+        if torch.cuda.is_available() and "cuda_rng_state" in checkpoint:
+            torch.cuda.set_rng_state_all(
+                [state.cpu() for state in checkpoint["cuda_rng_state"]]
+            )
+
+        log.info(
+            f"已从 {path} 恢复，将从 epoch {self.start_epoch + 1}/"
+            f"{self.config['epochs']} 继续训练"
+        )
+
+    def _build_model(self, debug=False, use_batch_norm=True):
+        """按版本构建模型。"""
+        common = dict(
+            tabular_feature_dim=34,
+            image_encoder_name=self.image_encoder,
+        )
+        if self.model_version == "v5":
+            log.info(f"使用 v5 模型 ROPModelV5（ST top-k + MIL），图像编码器: {self.image_encoder}")
+            return ROPModelV5(
+                **common,
+                num_queries=8,
+                top_k=self.config.get("top_k", 32),
+                tau=self.tau_start,
+                mil_weight=self.mil_loss_weight,
+                retfound_ckpt=self.retfound_ckpt,
+                retfound_pretrained=self.retfound_pretrained,
+            )
+        if self.model_version == "v5.5":
+            log.info(
+                f"使用 v5.5 模型 ROPModelV5_5（ST top-k + MIL），图像编码器: {self.image_encoder}"
+            )
+            return ROPModelV5_5(
+                **common,
+                num_queries=8,
+                top_k=self.config.get("top_k", 32),
+                tau=self.tau_start,
+                mil_weight=self.mil_loss_weight,
+                retfound_ckpt=self.retfound_ckpt,
+                retfound_pretrained=self.retfound_pretrained,
+            )
+        if self.model_version == "v4.5":
+            log.info(f"使用v4.5模型 ROPModelV4_5，图像编码器: {self.image_encoder}")
+            return ROPModelV4_5(
+                **common,
+                debug=debug,
+                use_batch_norm=use_batch_norm,
+                num_queries=10,
+            )
+        if self.model_version == "v4":
+            return ROPModelV4(
+                **common, debug=debug, use_batch_norm=use_batch_norm, num_queries=10
+            )
+        if self.model_version == "v3.5":
+            return ROPModelV3_5(**common, debug=debug, use_batch_norm=use_batch_norm)
+        if self.model_version == "v3":
+            return ROPModelV3(**common, debug=debug, use_batch_norm=use_batch_norm)
+        if self.model_version == "v2":
+            return ROPModelV2(**common, debug=debug, use_batch_norm=use_batch_norm)
+        log.info("使用原始模型 ROPModel")
+        return ROPModel(tabular_feature_dim=34)
+
+    def _unpack_batch(self, batch):
+        """兼容旧 collate (4-tuple) 与 padding collate (5-tuple)。"""
+        if len(batch) == 5:
+            images, tabular_features, labels, image_counts, image_mask = batch
+        else:
+            images, tabular_features, labels, image_counts = batch
+            image_mask = None
+        return images, tabular_features, labels, image_counts, image_mask
+
+    def _forward(self, images, tabular_features, image_counts, image_mask=None):
+        if self.model_version in V5_MODELS:
+            return self.model(
+                images, tabular_features, image_counts, image_mask=image_mask
+            )
+        if self.model_version in ["v3", "v3.5"]:
+            return self.model(images, tabular_features, image_counts)
+        return self.model(images, tabular_features)
+
+    def _split_v5_outputs(self, outputs):
+        """v5/v5.5 return (main_prob, mil_prob); older models return main only."""
+        if self.model_version in V5_MODELS and isinstance(outputs, tuple):
+            return outputs[0], outputs[1]
+        return outputs, None
+
+    def _match_label_shape(self, outputs, labels):
+        if outputs.ndim != labels.ndim:
+            if outputs.ndim > labels.ndim:
+                while outputs.ndim > labels.ndim:
+                    outputs = outputs.squeeze(-1)
+            else:
+                while outputs.ndim < labels.ndim:
+                    outputs = outputs.unsqueeze(0)
+        return outputs
+
+    def _anneal_tau(self, epoch: int):
+        if self.model_version not in V5_MODELS:
+            return
+        epochs = max(int(self.config.get("epochs", 1)), 1)
+        t = min(max(epoch / (epochs - 1), 0.0), 1.0) if epochs > 1 else 1.0
+        tau = self.tau_start + (self.tau_end - self.tau_start) * t
+        core = self.model.module if isinstance(self.model, nn.DataParallel) else self.model
+        if hasattr(core, "set_tau"):
+            core.set_tau(tau)
+            log.info(f"ST top-k temperature tau={tau:.4f}")
+
     def train_epoch(self, epoch):
         """训练一个 epoch"""
         self.model.train()
+        self._anneal_tau(epoch)
         running_loss = 0.0
 
         # 添加进度条
         with tqdm(
             total=len(self.train_loader), desc=f"Training, Epoch {epoch}", unit="batch"
         ) as pbar:
-            for i, (images, tabular_features, labels, image_counts) in enumerate(
-                self.train_loader
-            ):
+            for i, batch in enumerate(self.train_loader):
+                images, tabular_features, labels, image_counts, image_mask = (
+                    self._unpack_batch(batch)
+                )
                 if images is None:
                     pbar.update(1)
                     continue
@@ -117,35 +326,32 @@ class Trainer:
                 tabular_features = tabular_features.to(self.device)
                 labels = labels.to(self.device)
                 image_counts = image_counts.to(self.device)
+                if image_mask is not None:
+                    image_mask = image_mask.to(self.device)
 
                 # 清零梯度
                 self.optimizer.zero_grad()
 
                 # 前向传播
-                if self.model_version in ["v3", "v3.5"]:
-                    outputs = self.model(images, tabular_features, image_counts)
-                else:
-                    outputs = self.model(images, tabular_features)
+                outputs = self._forward(
+                    images, tabular_features, image_counts, image_mask
+                )
+                main_out, mil_out = self._split_v5_outputs(outputs)
 
-                # 打印调试信息
                 log.info(
-                    f"Outputs shape: {outputs.shape}, Labels shape: {labels.shape}"
+                    f"Outputs shape: {main_out.shape}, Labels shape: {labels.shape}"
                 )
 
-                # 计算损失，确保输入和目标的尺寸匹配
-                if outputs.ndim != labels.ndim:
-                    if outputs.ndim > labels.ndim:
-                        # 只挤压到与标签相同的维度
-                        while outputs.ndim > labels.ndim:
-                            outputs = outputs.squeeze(-1)
-                    else:
-                        while outputs.ndim < labels.ndim:
-                            outputs = outputs.unsqueeze(0)
-                # 再次打印调试信息
+                main_out = self._match_label_shape(main_out, labels)
                 log.info(
-                    f"After adjustment - Outputs shape: {outputs.shape}, Labels shape: {labels.shape}"
+                    f"After adjustment - Outputs shape: {main_out.shape}, Labels shape: {labels.shape}"
                 )
-                loss = self.criterion(outputs, labels.float())
+                loss = self.criterion(main_out, labels.float())
+                if mil_out is not None:
+                    mil_out = self._match_label_shape(mil_out, labels)
+                    loss = loss + self.mil_loss_weight * self.criterion(
+                        mil_out, labels.float()
+                    )
 
                 # 反向传播
                 loss.backward()
@@ -175,7 +381,10 @@ class Trainer:
         with torch.no_grad():
             # 添加进度条
             with tqdm(total=len(data_loader), desc=desc, unit="batch") as pbar:
-                for images, tabular_features, labels, image_counts in data_loader:
+                for batch in data_loader:
+                    images, tabular_features, labels, image_counts, image_mask = (
+                        self._unpack_batch(batch)
+                    )
                     if images is None:
                         pbar.update(1)
                         continue
@@ -185,38 +394,35 @@ class Trainer:
                     tabular_features = tabular_features.to(self.device)
                     labels = labels.to(self.device)
                     image_counts = image_counts.to(self.device)
+                    if image_mask is not None:
+                        image_mask = image_mask.to(self.device)
 
                     # 前向传播
-                    if self.model_version in ["v3", "v3.5"]:
-                        outputs = self.model(images, tabular_features, image_counts)
-                    else:
-                        outputs = self.model(images, tabular_features)
+                    outputs = self._forward(
+                        images, tabular_features, image_counts, image_mask
+                    )
+                    main_out, mil_out = self._split_v5_outputs(outputs)
 
-                    # 打印调试信息
                     log.info(
-                        f"Validation - Outputs shape: {outputs.shape}, Labels shape: {labels.shape}"
+                        f"Validation - Outputs shape: {main_out.shape}, Labels shape: {labels.shape}"
                     )
 
-                    # 计算损失，确保输入和目标的尺寸匹配
-                    if outputs.ndim != labels.ndim:
-                        if outputs.ndim > labels.ndim:
-                            # 只挤压到与标签相同的维度
-                            while outputs.ndim > labels.ndim:
-                                outputs = outputs.squeeze(-1)
-                        else:
-                            while outputs.ndim < labels.ndim:
-                                outputs = outputs.unsqueeze(0)
-                    # 再次打印调试信息
+                    main_out = self._match_label_shape(main_out, labels)
                     log.info(
-                        f"Validation - After adjustment - Outputs shape: {outputs.shape}, Labels shape: {labels.shape}"
+                        f"Validation - After adjustment - Outputs shape: {main_out.shape}, Labels shape: {labels.shape}"
                     )
-                    loss = self.criterion(outputs, labels.float())
+                    loss = self.criterion(main_out, labels.float())
+                    if mil_out is not None:
+                        mil_out = self._match_label_shape(mil_out, labels)
+                        loss = loss + self.mil_loss_weight * self.criterion(
+                            mil_out, labels.float()
+                        )
                     running_loss += loss.item()
 
-                    # 收集标签和预测
+                    # 收集标签和预测（只用主分支）
                     all_labels.extend(labels.cpu().numpy())
                     # 处理标量情况
-                    output = outputs.squeeze().cpu().numpy()
+                    output = main_out.squeeze().cpu().numpy()
                     if output.ndim == 0:
                         all_preds.append(output)
                     else:
@@ -237,7 +443,14 @@ class Trainer:
 
     def train(self):
         """训练模型"""
-        for epoch in range(self.config["epochs"]):
+        if self.start_epoch >= self.config["epochs"]:
+            log.warning(
+                f"checkpoint 已完成 {self.start_epoch} 个 epoch，"
+                f"不小于配置的总 epoch 数 {self.config['epochs']}，无需继续训练"
+            )
+            return
+
+        for epoch in range(self.start_epoch, self.config["epochs"]):
             # 训练
             train_loss = self.train_epoch(epoch)
 
@@ -265,12 +478,17 @@ class Trainer:
             # 即使val_auc为nan，也保存模型，以便测试
             if val_auc > self.best_val_auc or np.isnan(self.best_val_auc):
                 self.best_val_auc = val_auc
-                # 保存模型，处理 DataParallel 包装的情况
-                if isinstance(self.model, nn.DataParallel):
-                    torch.save(self.model.module.state_dict(), self.best_model_path)
-                else:
-                    torch.save(self.model.state_dict(), self.best_model_path)
+                self._save_state_dict(self.best_model_path)
                 log.info(f"保存最佳模型，Val AUC: {val_auc:.4f}")
+
+            # 每隔 save_epoch 个 epoch 额外保存一份 checkpoint
+            epoch_1based = epoch + 1
+            if self.save_epoch > 0 and epoch_1based % self.save_epoch == 0:
+                ckpt_path = (
+                    Path(self.config["save_dir"]) / f"checkpoint_epoch_{epoch_1based}.pth"
+                )
+                self._save_checkpoint(ckpt_path, epoch_1based)
+                log.info(f"保存 checkpoint: {ckpt_path}")
 
     def test(self):
         """测试模型"""
@@ -326,6 +544,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="训练ROP检测模型")
     parser.add_argument("--save_dir", type=str, help="模型和日志保存目录")
     parser.add_argument(
+        "--resume",
+        type=str,
+        default=None,
+        help="从完整 checkpoint 继续训练，例如 checkpoint_epoch_4.pth",
+    )
+    parser.add_argument(
         "--debug",
         type=lambda x: x.lower() == "true",
         default=True,
@@ -335,8 +559,8 @@ if __name__ == "__main__":
         "--model",
         type=str,
         default="v1",
-        choices=["v1", "v2", "v3", "v3.5", "v4", "v4.5"],
-        help="选择模型版本: v1 (原始模型), v2 (升级模型), v3 (带图像重要性评估), v3.5 (带交叉注意力机制), v4 (使用查询向量的注意力机制), v4.5 (表格特征参与注意力计算)",
+        choices=["v1", "v2", "v3", "v3.5", "v4", "v4.5", "v5", "v5.5"],
+        help="模型版本。v5=表格条件化query看图; v5.5=图像聚合后与表拼接",
     )
     parser.add_argument(
         "--image_encoder",
@@ -351,8 +575,21 @@ if __name__ == "__main__":
             "swin_t",
             "swin_s",
             "vit_b_16",
+            "retfound",
         ],
-        help="选择图像编码器 (仅适用于v2模型)",
+        help="图像编码器；v5/v5.5 推荐 retfound",
+    )
+    parser.add_argument(
+        "--retfound_ckpt",
+        type=str,
+        default="models/RETFound_mae_natureCFP.pth",
+        help="RETFound 权重路径",
+    )
+    parser.add_argument(
+        "--retfound_pretrained",
+        type=lambda x: x.lower() == "true",
+        default=True,
+        help="是否加载 RETFound 预训练权重 (true/false)",
     )
     parser.add_argument(
         "--gpu",
@@ -388,8 +625,10 @@ if __name__ == "__main__":
     # 配置
     # 根据 GPU 数量调整批量大小
     gpu_count = len(args.gpu.split(","))
-    # 单 GPU 时 batch size 设为 1，多 GPU 时根据 GPU 数量调整
-    if gpu_count == 1:
+    # v5/v5.5 支持单卡变长 batch；旧模型单卡仍默认 1
+    if args.model in V5_MODELS:
+        batch_size = config_yaml["train"]["batch_size"] * max(gpu_count, 1)
+    elif gpu_count == 1:
         batch_size = 1
     else:
         batch_size = config_yaml["train"]["batch_size"] * gpu_count
@@ -412,20 +651,35 @@ if __name__ == "__main__":
         "batch_size": batch_size,
         "lr": config_yaml["train"]["lr"],
         "epochs": 1 if DEBUG else config_yaml["train"]["epochs"],
+        "save_epoch": config_yaml["train"].get("save_epoch", 0),
         "save_dir": (
             args.save_dir if args.save_dir else config_yaml["train"]["save_dir"]
         ),
         "debug": DEBUG,
+        "top_k": config_yaml.get("model", {}).get("top_k", 32),
+        "mil_loss_weight": config_yaml.get("model", {}).get("mil_loss_weight", 0.5),
+        "tau_start": config_yaml.get("model", {}).get("tau_start", 2.0),
+        "tau_end": config_yaml.get("model", {}).get("tau_end", 0.3),
     }
+
+    # v5 默认编码器
+    image_encoder = args.image_encoder
+    if args.model in V5_MODELS and image_encoder == "resnet34":
+        image_encoder = "retfound"
+        print("v5/v5.5 默认切换 image_encoder=retfound")
 
     # 初始化训练器
     trainer = Trainer(
         config,
         args.config,
         model_version=args.model,
-        image_encoder=args.image_encoder,
+        image_encoder=image_encoder,
         use_denoise=args.use_denoise,
+        retfound_ckpt=args.retfound_ckpt,
+        retfound_pretrained=args.retfound_pretrained,
     )
+    if args.resume:
+        trainer.resume(args.resume)
 
     # DEBUG模式下，只使用前5个数据样本
     if DEBUG:
@@ -433,7 +687,7 @@ if __name__ == "__main__":
         # 保存原始数据加载器
         original_train_loader = trainer.train_loader
         original_val_loader = trainer.val_loader
-        original_test_loader = trainer.test_loader
+        # original_test_loader = trainer.test_loader
 
         # 创建只包含前5个样本的数据加载器
         from data_loader import ROPDataset

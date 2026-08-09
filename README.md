@@ -53,9 +53,110 @@ ROP 只有0，1，因此这是二分类任务。
 
 因此最终可以获得一个 样例：图像列表-表格数据 的数据集，目前阶段，使用 GDPH 的数据作为训练集和验证集，使用 ZJH 的数据作为测试集。
 
-## 模型相关
+# 模型相关
+
+### v5 / v5.5（RETFound + Straight-Through Top-K）
+
+- **v5**：ResNet18 对全部图像打分 → **硬 top-k** 送入 RETFound → 表格条件化 query 交叉注意力分类
+- **v5.5**：同样 ST top-k 选图；query 聚合图像特征后再与表格 late fusion
+- **C2 端到端**：前向硬选 top-k 真图；反传用 soft 权重（温度 `tau`）+ **MIL 辅助损失**训练 scorer
+- 变长 batch：`data_loader_padding.py`（`max_images=None`，保留全部帧给 scorer；RETFound 只看 top-k）
+- 编码器默认 [RETFound](https://github.com/rmaphoh/RETFound) MAE natureCFP（眼底彩照）
+
+流程示意：
+
+```text
+全部图像 (N, pad+mask)
+  → ResNet18 scorer → scores
+  → hard top-k (默认 32)  [forward]
+  → RETFound + v5/v5.5 融合 → 主分类
+  → MIL(attention on scorer feats) → 辅助损失
+  ← soft ST 权重反传到 scorer
+```
+
+`config_version_1.yaml` 中相关项：
+
+```yaml
+model:
+  top_k: 32
+  mil_loss_weight: 0.5
+  tau_start: 2.0   # 训练过程退火到 tau_end
+  tau_end: 0.3
+```
+
+权重需自行申请 HuggingFace gated access 后下载到 `models/`：
+
+```bash
+# 1) https://huggingface.co/YukunZhou/RETFound_mae_natureCFP 申请权限
+# 2) huggingface-cli login
+# 3) 若直连失败：export HF_ENDPOINT=https://hf-mirror.com
+uv run python models/download_retfound.py
+```
+
+训练（version_1 / ROP 标签，建议 `batch_size: 1`）：
+
+```bash
+# 先 debug 确认通路
+uv run python train.py --debug true --config config_version_1.yaml \
+  --save_dir weight_dir/tmp/models_v5_version_1_debug \
+  --model v5 --image_encoder retfound --gpu 3 --use_denoise false
+
+# 正式训练 v5
+uv run python train.py --debug false --config config_version_1.yaml \
+  --save_dir weight_dir/models_v5_version_1_e20 \
+  --model v5 --image_encoder retfound --gpu 3 --use_denoise false
+
+# 继续训练
+uv run python train.py --debug false \
+  --config config_version_1.yaml \
+  --save_dir weight_dir/models_v5_version_1_e20 \
+  --model v5 --image_encoder retfound --gpu 3 \
+  --use_denoise false \
+  --retfound_pretrained false \
+  --resume weight_dir/models_v5_version_1_e20/checkpoint_epoch_4.pth
+
+# 正式训练 v5.5
+uv run python train.py --debug false --config config_version_1.yaml \
+  --save_dir weight_dir/models_v5_5_version_1_e40 \
+  --model v5.5 --image_encoder retfound --gpu 0 --use_denoise false
 
 
+# 内部测试
+uv run python test_model.py \
+  --config config_version_1.yaml \
+  --model_path weight_dir/models_v5_version_1_e20/best_model.pth \
+  --model v5 \
+  --image_encoder retfound \
+  --gpu 1 \
+  --use_denoise false \
+  --batch_size 1 \
+  --auc_curve_name "有无ROP（内部测试）"
+
+
+# 外部测试
+uv run python test_model.py \
+  --config config_version_1.yaml \
+  --model_path weight_dir/models_v5_version_1_e20/best_model.pth \
+  --model v5 \
+  --image_encoder retfound \
+  --gpu 1 \
+  --use_denoise false \
+  --batch_size 1 \
+  --auc_curve_name "有无ROP（外部测试）"
+
+uv run python test_model.py \
+  --config config_version_1.yaml \
+  --model_path weight_dir/models_v5_version_1_e20/best_model.pth \
+  --model v5 \
+  --image_encoder retfound \
+  --gpu 1 \
+  --use_denoise false \
+  --batch_size 1 \
+  --auc_curve_name "有无ROP（内部测试）"  
+```
+
+若尚未下好 RETFound 权重，可临时 `--retfound_pretrained false` 做结构调试（效果不会好）。
+若 OOM：保持 `batch_size: 1`，或把 `model.top_k` 降到 16。
 
 ### 初版模型
 
@@ -111,12 +212,13 @@ ROP 只有0，1，因此这是二分类任务。
 - `processed*` 开头的 dataset 文件夹一般包含处理好后的数据集文件，在 `combined` 目录下以 `json` 格式存储。
 - `raw_dataset` 表示原始数据集的位置
 - `weight_dir` 表示训练好后的模型权重和 log 保存位置，其中 `README.md` 包含了模型的详细信息。
-- `data_loader.py`, `process_dataset.py` 包含了处理数据集的逻辑
+- `data_loader.py`, `data_loader_padding.py` 包含数据集读取逻辑（后者供 v5/v5.5 变长 batch + mask）
 - `model.py` 包含了模型的定义
 - `train.py` 包含了训练的逻辑
-- `test.py` 包含了测试的逻辑
+- `test_model.py` 包含了测试的逻辑
 - `eda.py` 包含了数据集的探索性分析逻辑
-- `config.yaml` 包含了模型的超参数配置以及一些数据集读取路径和权重保存路径
+- `config.yaml` / `config_version_*.yaml` 包含超参数与路径
+- `models/` 含 RETFound 骨干与权重下载脚本
 
 
 
@@ -184,7 +286,31 @@ uv run python test_model.py --config config_version_3.yaml --model_path weight_d
 
 ## 测试 sfy
 
+> SFY 数据集（`processed_dataset_external_sfy/test_databalance.json`）的 34 维表格特征与训练集完全一致，可直接用于 v5/v5.5 外部验证；测试路径默认取配置里的 `test.test_data`。
+
 ```bash
+# v5 模型（RETFound）
+uv run python test_model.py \
+  --config config_version_1_external_sfy.yaml \
+  --model_path weight_dir/models_v5_version_1_e20/best_model.pth \
+  --model v5 \
+  --image_encoder retfound \
+  --gpu 1 \
+  --use_denoise false \
+  --batch_size 1 \
+  --auc_curve_name "有无ROP（省妇幼外部测试-v5）"
+
+uv run python test_model.py \
+  --config config_version_2_external_sfy.yaml \
+  --model_path weight_dir/models_v5_version_2_e40/best_model.pth \
+  --model v5 \
+  --image_encoder retfound \
+  --gpu 1 \
+  --use_denoise false \
+  --batch_size 1 \
+  --auc_curve_name "有无治疗（省妇幼外部测试-v5）"
+
+# v4.5 模型（ResNet）
 uv run python test_model.py --config config_version_1_external_sfy.yaml --model_path weight_dir/models_v4_5_rerun/best_model.pth --model v4.5 --image_encoder resnet34 --gpu 1 --use_denoise false --auc_curve_name "有无ROP（省妇幼外部测试）"
 
 uv run python test_model.py --config config_version_2_external_sfy.yaml --model_path weight_dir/models_v4_5_version_2_e40/best_model.pth --model v4.5 --image_encoder resnet34 --gpu 3 --use_denoise false --auc_curve_name "有无治疗（省妇幼外部测试）"
@@ -206,12 +332,39 @@ uv run python test_model_table.py --config config_version_2_external_sfy.yaml --
 
 主要是图像的 grad-cam 以及注意力机制的可视化。
 
+### v4.5（ResNet）
+
 ```bash
 uv run python model_visual.py --config config_version_1.yaml --model_path weight_dir/models_v4_5_rerun/best_model.pth --model v4.5 --image_encoder resnet34 --gpu 0 --use_denoise false --batch_size 1 --method attention
 ```
 
 ```bash
 uv run python model_visual.py --config config_version_1.yaml --model_path weight_dir/models_v4_5_rerun/best_model.pth --model v4.5 --image_encoder resnet34 --gpu 0 --use_denoise false --batch_size 1 --method gradcam
+```
+
+### v5（Scorer Grad-CAM + RETFound Grad-CAM++ + Decoder Attn）
+
+统一接口，默认一次输出 A/B/D；结果在 `output/visual/heatmap_v5/`。
+
+```bash
+# 全部方法（默认 --method all）
+uv run python visual/heatmap_v5.py \
+  --config config_version_1.yaml \
+  --model_path weight_dir/models_v5_version_1_e20/best_model.pth \
+  --model v5 --image_encoder retfound \
+  --gpu 1 --use_denoise false --batch_size 1 \
+  --split val --num_samples 3 --max_images 8 \
+  --method all
+### v5 doctor patch（`raw_dataset/ROP_visual`）
+
+解析 `list.xlsx`（珠江/省妇幼/省医）并映射到训练用 34 维表格特征，对医生指定图像跑 A+B+D，输出到 `output/visual/heatmap_patch/`。
+
+```bash
+uv run python visual/heatmap_patch.py \
+  --config config_version_1.yaml \
+  --model_path weight_dir/models_v5_version_1_e20/best_model.pth \
+  --model v5 --image_encoder retfound \
+  --gpu 1 --method all
 ```
 
 
@@ -231,6 +384,55 @@ uv run python train_image.py --debug false --config config_version_2.yaml --save
 
 uv run python train_image.py --debug false --config config_version_3.yaml --save_dir weight_dir/Image/models_image_v4_5_version_3_e40 --model v4.5 --image_encoder resnet34 --gpu 3 --use_denoise false
 ```
+
+**如果是 v5 模型的 image 版本**
+
+正式训练（40 epoch）
+config_version_1_image_v5.yaml 里默认保存目录是 weight_dir/Image/models_image_v5_version_1_e40，lr: 0.0005，epochs: 40：
+
+```bash
+uv run python train_image.py \
+  --debug false \
+  --config config_version_1_image_v5.yaml \
+  --save_dir weight_dir/Image/models_image_v5_version_1_e40 \
+  --model v5 \
+  --image_encoder retfound \
+  --gpu 0 \
+  --use_denoise false
+```
+
+断点续训（可选）
+
+```bash
+uv run python train_image.py \
+  --debug false \
+  --config config_version_1_image_v5.yaml \
+  --save_dir weight_dir/Image/models_image_v5_version_1_e40 \
+  --model v5 \
+  --image_encoder retfound \
+  --gpu 3 \
+  --use_denoise false \
+  --resume weight_dir/Image/models_image_v5_version_1_e40/checkpoint_epoch_4.pth
+```
+
+
+测试命令（README 也没写）
+test_model_image.py 文件头里有 v5 测试示例，但 README 的 image test 部分同样只有 v4.5：
+
+```bash 
+uv run python test_model_image.py \
+  --config config_version_1.yaml \
+  --model_path weight_dir/Image/models_image_v5_version_1_e20/best_model.pth \
+  --model v5 \
+  --image_encoder retfound \
+  --gpu 0 \
+  --use_denoise false \
+  --batch_size 1 \
+  --auc_curve_name "有无ROP（外部测试-纯图像v5）"
+```
+
+注意：测试示例里的 model_path 是 e20，而你的 v5 image 配置默认训练到 e40，测试时路径
+要和实际训练输出一致。
 
 
 
