@@ -1402,7 +1402,9 @@ class _TransformerDecoderBlock(nn.Module):
 
 
 class _TabularMLP(nn.Module):
-    def __init__(self, in_dim: int, out_dim: int, hidden: int = 256, dropout: float = 0.3):
+    def __init__(
+        self, in_dim: int, out_dim: int, hidden: int = 256, dropout: float = 0.3
+    ):
         super().__init__()
         self.net = nn.Sequential(
             nn.Linear(in_dim, hidden),
@@ -1487,6 +1489,20 @@ def _encode_images_masked(encoder, images, image_mask):
     return out.view(b, n, feat_dim)
 
 
+def _encode_images_masked_export(encoder, images):
+    """
+    导出专用：直接编码全部图像，不做任何依赖 mask 取值的分支。
+
+    仅用于 ROPModelV5Export（ONNX / torch.export 静态导出）。
+    注意：与 _encode_images_masked 在"所有图像均有效"时输出一致。
+    """
+    b, n, c, h, w = images.shape
+    feats = encoder(images.view(b * n, c, h, w))
+    if feats.ndim > 2:
+        feats = feats.flatten(1)
+    return feats.view(b, n, -1)
+
+
 def _resolve_image_mask(images, image_counts=None, image_mask=None):
     b, n = images.shape[:2]
     device = images.device
@@ -1531,6 +1547,25 @@ class _LightweightImageScorer(nn.Module):
         return scores, feats
 
 
+class _LightweightImageScorerExport(_LightweightImageScorer):
+    """
+    导出专用 scorer：与 _LightweightImageScorer 结构完全一致，
+    但 forward 直接编码全部图像，不做 `flat_mask.any()` 这种
+    依赖数据值的分支（否则 torch.export 无法静态导出）。
+
+    padding 位置的分数仍会被 ~image_mask 置为 -1e9，语义不变。
+    """
+
+    def forward(self, images, image_mask):
+        b, n, c, h, w = images.shape
+        flat = images.reshape(b * n, c, h, w)
+        feats = self.backbone(flat)
+        feats = feats.view(b, n, self.feature_dim)
+        scores = self.score_head(feats).squeeze(-1)  # (B, N)
+        scores = scores.masked_fill(~image_mask, -1e9)
+        return scores, feats
+
+
 def _gather_images(images, indices):
     """Gather images by indices. images (B,N,C,H,W), indices (B,K) -> (B,K,C,H,W)."""
     b, _, c, h, w = images.shape
@@ -1554,6 +1589,32 @@ def straight_through_topk(
     b, n = scores.shape
     valid_counts = image_mask.sum(dim=1).clamp(min=1)
     k = int(min(top_k, n, int(valid_counts.min().item())))
+    k = max(k, 1)
+
+    topk_vals, indices = torch.topk(scores, k=k, dim=1)
+    selected = _gather_images(images, indices)
+    selected_mask = torch.gather(image_mask, 1, indices)
+
+    soft_w = torch.softmax(topk_vals / max(tau, 1e-4), dim=1)
+    # If some selected slots are invalid (should be rare), zero them
+    soft_w = soft_w * selected_mask.float()
+    soft_w = soft_w / soft_w.sum(dim=1, keepdim=True).clamp(min=1e-6)
+
+    return selected, selected_mask, soft_w, indices
+
+
+def _straight_through_topk_export(
+    images, scores, image_mask, top_k: int = 32, tau: float = 1.0
+):
+    """
+    导出专用：与 straight_through_topk 逻辑一致，但 k 取静态的
+    min(top_k, n)，不读取 image_mask 的取值（`valid_counts.min().item()`），
+    否则 torch.export 无法静态导出。
+
+    当所有图像均有效（image_counts == n）时，输出与原始实现完全一致。
+    """
+    b, n = scores.shape
+    k = int(min(top_k, n))
     k = max(k, 1)
 
     topk_vals, indices = torch.topk(scores, k=k, dim=1)
@@ -1647,13 +1708,13 @@ class ROPModelV5(_V5STTopKMixin, nn.Module):
         )
         dim = self.image_feature_dim
         self.num_queries = num_queries
-        self._init_st_topk(
-            top_k=top_k, tau=tau, mil_weight=mil_weight, dropout=dropout
-        )
+        self._init_st_topk(top_k=top_k, tau=tau, mil_weight=mil_weight, dropout=dropout)
 
         self.tabular_mlp = _TabularMLP(tabular_feature_dim, dim, dropout=dropout)
         self.query_embed = nn.Embedding(num_queries, dim)
-        self.decoder = _TransformerDecoderBlock(dim, num_heads=num_heads, dropout=dropout)
+        self.decoder = _TransformerDecoderBlock(
+            dim, num_heads=num_heads, dropout=dropout
+        )
         self.output = nn.Sequential(
             nn.LayerNorm(dim),
             nn.Linear(dim, 128),
@@ -1669,9 +1730,7 @@ class ROPModelV5(_V5STTopKMixin, nn.Module):
             images, image_mask
         )
 
-        image_feats = _encode_images_masked(
-            self.image_encoder, selected, selected_mask
-        )
+        image_feats = _encode_images_masked(self.image_encoder, selected, selected_mask)
         image_feats = self._apply_st_to_features(image_feats, soft_w)
 
         table_feats = self.tabular_mlp(tabular_features)
@@ -1679,9 +1738,57 @@ class ROPModelV5(_V5STTopKMixin, nn.Module):
         queries = queries + table_feats.unsqueeze(1)
 
         key_padding_mask = ~selected_mask
-        decoded = self.decoder(
-            queries, image_feats, key_padding_mask=key_padding_mask
+        decoded = self.decoder(queries, image_feats, key_padding_mask=key_padding_mask)
+        pooled = decoded.mean(dim=1)
+        main_prob = self.output(pooled)
+        return main_prob, mil_prob
+
+
+class ROPModelV5Export(ROPModelV5):
+    """
+    仅用于 ONNX / torch.export 静态导出的 v5 模型。
+
+    结构与 ROPModelV5 完全一致（子模块、state_dict key 均相同，
+    已保存的 v5 权重可直接 load_state_dict(strict=True) 挂上），
+    唯一区别是 forward 中不使用任何依赖数据值的控制流：
+      - scorer 不读 mask 取值，直接编码全部图像
+      - top-k 的 k 取静态 min(top_k, n)
+      - 图像编码不读 mask 取值，直接编码全部图像
+
+    注意：当所有图像均有效（image_counts == n）时，输出与原始
+    ROPModelV5 完全一致；padding 场景下 top-k 固定为 min(top_k, n)。
+    """
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # 替换为导出友好版 scorer（结构相同，参数可直接复用）
+        self.scorer = _LightweightImageScorerExport()
+
+    def forward(self, images, tabular_features, image_counts=None, image_mask=None):
+        image_mask = _resolve_image_mask(images, image_counts, image_mask)
+
+        # 1) 轻量 scorer 打分（导出版，无数据依赖分支）
+        scores, scorer_feats = self.scorer(images, image_mask)
+        # 2) 静态 top-k 选择
+        selected, selected_mask, soft_w, _ = _straight_through_topk_export(
+            images, scores, image_mask, top_k=self.top_k, tau=self.tau
         )
+        # 3) MIL bag 预测（为 scorer 提供直接监督）
+        attn = torch.softmax(scores, dim=1)  # pad already -1e9
+        bag_feat = (attn.unsqueeze(-1) * scorer_feats).sum(dim=1)
+        mil_prob = self.mil_head(bag_feat)
+
+        # 4) RETFound 编码（导出版，直接编码全部图像）
+        image_feats = _encode_images_masked_export(self.image_encoder, selected)
+        image_feats = self._apply_st_to_features(image_feats, soft_w)
+
+        # 5) 表格条件查询 + 交叉注意力解码
+        table_feats = self.tabular_mlp(tabular_features)
+        queries = self.query_embed.weight.unsqueeze(0).expand(images.shape[0], -1, -1)
+        queries = queries + table_feats.unsqueeze(1)
+
+        key_padding_mask = ~selected_mask
+        decoded = self.decoder(queries, image_feats, key_padding_mask=key_padding_mask)
         pooled = decoded.mean(dim=1)
         main_prob = self.output(pooled)
         return main_prob, mil_prob
@@ -1715,12 +1822,12 @@ class ROPModelV5_5(_V5STTopKMixin, nn.Module):
         )
         dim = self.image_feature_dim
         self.num_queries = num_queries
-        self._init_st_topk(
-            top_k=top_k, tau=tau, mil_weight=mil_weight, dropout=dropout
-        )
+        self._init_st_topk(top_k=top_k, tau=tau, mil_weight=mil_weight, dropout=dropout)
 
         self.query_embed = nn.Embedding(num_queries, dim)
-        self.decoder = _TransformerDecoderBlock(dim, num_heads=num_heads, dropout=dropout)
+        self.decoder = _TransformerDecoderBlock(
+            dim, num_heads=num_heads, dropout=dropout
+        )
         self.tabular_mlp = _TabularMLP(
             tabular_feature_dim, table_hidden, hidden=256, dropout=dropout
         )
@@ -1741,16 +1848,12 @@ class ROPModelV5_5(_V5STTopKMixin, nn.Module):
             images, image_mask
         )
 
-        image_feats = _encode_images_masked(
-            self.image_encoder, selected, selected_mask
-        )
+        image_feats = _encode_images_masked(self.image_encoder, selected, selected_mask)
         image_feats = self._apply_st_to_features(image_feats, soft_w)
 
         queries = self.query_embed.weight.unsqueeze(0).expand(images.shape[0], -1, -1)
         key_padding_mask = ~selected_mask
-        decoded = self.decoder(
-            queries, image_feats, key_padding_mask=key_padding_mask
-        )
+        decoded = self.decoder(queries, image_feats, key_padding_mask=key_padding_mask)
         img_vec = decoded.mean(dim=1)
         tab_vec = self.tabular_mlp(tabular_features)
         fused = torch.cat([img_vec, tab_vec], dim=-1)
@@ -1760,18 +1863,28 @@ class ROPModelV5_5(_V5STTopKMixin, nn.Module):
 
 if __name__ == "__main__":
     # 测试模型
-    model = ROPModelV4_5_ablation_featurelinearconcat(34)  # 表格特征维度为34
+    model = ROPModelV5(
+        tabular_feature_dim=34,  # 表格特征维度为34
+        image_encoder_name="retfound",
+        num_queries=8,
+        top_k=32,
+        tau=1.0,
+        mil_weight=0.5,
+    )
 
     # 生成随机输入
     batch_size = 2
     num_images = 10
     images = torch.randn(batch_size, num_images, 3, 224, 224)
     tabular_features = torch.randn(batch_size, 34)
+    image_counts = torch.tensor([10, 8])
 
     # 前向传播
-    output = model(images, tabular_features)
+    main_prob, mil_prob = model(images, tabular_features, image_counts)
 
     print(f"输入图像形状: {images.shape}")
     print(f"输入表格特征形状: {tabular_features.shape}")
-    print(f"输出概率形状: {output.shape}")
-    print(f"输出概率: {output}")
+    print(f"主分支输出概率形状: {main_prob.shape}")
+    print(f"主分支输出概率: {main_prob}")
+    print(f"MIL分支输出概率形状: {mil_prob.shape}")
+    print(f"MIL分支输出概率: {mil_prob}")

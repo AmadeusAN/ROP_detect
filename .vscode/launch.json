@@ -34,6 +34,71 @@
             "justMyCode": true
         },
         {
+            "name": "train model v4.5 v2 e40",
+            "type": "python",
+            "request": "launch",
+            "program": "train.py",
+            "console": "integratedTerminal",
+            "args": [
+                "--debug",
+                "false",
+                "--config",
+                "config_version_3.yaml",
+                "--save_dir",
+                "weight_dir/tmp/models_v4_5_version_2_e40",
+                "--model",
+                "v4.5",
+                "--image_encoder",
+                "resnet34",
+                "--gpu",
+                "3",
+                "--use_denoise",
+                "false"
+            ]
+        },
+        {
+            "name": "test model v4.5",
+            "type": "python",
+            "request": "launch",
+            "program": "test_model.py",
+            "console": "integratedTerminal",
+            "args": [
+                "--config",
+                "config_version_2.yaml",
+                "--model_path",
+                "weight_dir/models_v4_5_version_1_e40/best_model.pth",
+                "--model",
+                "v4.5",
+                "--image_encoder",
+                "resnet34",
+                "--gpu",
+                "0",
+                "--use_denoise",
+                "false"
+            ]
+        },
+        {
+            "name": "test model version1 sfy",
+            "type": "python",
+            "request": "launch",
+            "program": "test_model.py",
+            "console": "integratedTerminal",
+            "args": [
+                "--config",
+                "config_version_1_external_sfy.yaml",
+                "--model_path",
+                "weight_dir/models_v4_5_rerun/best_model.pth",
+                "--model",
+                "v4.5",
+                "--image_encoder",
+                "resnet34",
+                "--gpu",
+                "1",
+                "--use_denoise",
+                "false"
+            ]
+        },
+        {
             "name": "train table",
             "type": "python",
             "request": "launch",
