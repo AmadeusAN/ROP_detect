@@ -17,6 +17,7 @@ weight_dir/
 output/
 
 # external resources
+*.onnx
 *.png
 *.jpg
 *.7z
