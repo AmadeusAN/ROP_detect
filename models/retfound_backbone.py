@@ -45,7 +45,9 @@ class VisionTransformer(timm.models.vision_transformer.VisionTransformer):
         return self.forward_features(x)
 
 
-def build_retfound_mae(img_size: int = 224, global_pool: bool = True) -> VisionTransformer:
+def build_retfound_mae(
+    img_size: int = 224, global_pool: bool = True
+) -> VisionTransformer:
     return VisionTransformer(
         img_size=img_size,
         patch_size=16,
@@ -141,7 +143,7 @@ class RETFoundEncoder(nn.Module):
         self.backbone = build_retfound_mae(img_size=img_size, global_pool=True)
         if pretrained:
             ckpt = checkpoint_path or DEFAULT_CKPT
-            load_retfound_checkpoint(self.backbone, ckpt)
+            load_retfound_checkpoint(self.backbone, checkpoint_path=ckpt)
 
     def forward(self, images: torch.Tensor) -> torch.Tensor:
         return self.backbone(images)

@@ -1402,6 +1402,10 @@ class _TransformerDecoderBlock(nn.Module):
 
 
 class _TabularMLP(nn.Module):
+    """
+    一个简单的 MLP 层用于处理表格向量特征
+    """
+
     def __init__(
         self, in_dim: int, out_dim: int, hidden: int = 256, dropout: float = 0.3
     ):
@@ -1504,6 +1508,23 @@ def _encode_images_masked_export(encoder, images):
 
 
 def _resolve_image_mask(images, image_counts=None, image_mask=None):
+    """
+    解析并返回有效图像掩码 (B, N) bool，用于标记每个样本中哪些图像是有效的。
+
+    优先级：
+    1. 若提供了 image_mask，直接转成 bool 返回；
+    2. 否则若提供了 image_counts，根据每个样本的有效图像数量生成
+       （前 image_counts 个位置为 True，其余为 False）；
+    3. 若两者都未提供，则默认所有图像均有效，返回全 True 掩码。
+
+    Args:
+        images: (B, N, C, H, W) 图像张量，仅用于获取 batch 大小 B 和帧数 N。
+        image_counts: (B,) 每个样本的有效图像数量，可选。
+        image_mask: (B, N) 已有的有效图像掩码，可选。
+
+    Returns:
+        (B, N) bool 张量，True 表示对应图像有效。
+    """
     b, n = images.shape[:2]
     device = images.device
     if image_mask is not None:
@@ -1515,7 +1536,10 @@ def _resolve_image_mask(images, image_counts=None, image_mask=None):
 
 
 class _LightweightImageScorer(nn.Module):
-    """ResNet18 scorer: score all frames cheaply before RETFound top-k."""
+    """ResNet18 scorer: score all frames cheaply before RETFound top-k.
+    为每个图片返回一个 feat 轻量级特征向量和 一个得分值。
+
+    """
 
     def __init__(self, dropout: float = 0.1):
         super().__init__()
@@ -1588,6 +1612,8 @@ def straight_through_topk(
     """
     b, n = scores.shape
     valid_counts = image_mask.sum(dim=1).clamp(min=1)
+
+    # 这里的 k 选择逻辑是：取 top_k、n 和 valid_counts.min() 中的最小值，确保不会超过这个批次的每个样本的实际有效图像数量。
     k = int(min(top_k, n, int(valid_counts.min().item())))
     k = max(k, 1)
 
@@ -1630,7 +1656,10 @@ def _straight_through_topk_export(
 
 
 class _V5STTopKMixin:
-    """Shared ResNet18 scorer + ST top-k + MIL head for v5 / v5.5."""
+    """Shared ResNet18 scorer + ST top-k + MIL head for v5 / v5.5.
+    st 特殊机制，前向使用 top-k 硬选择直通，
+    反向使用软圈中 softmax 传递梯度。
+    """
 
     def _init_st_topk(
         self,
@@ -1643,6 +1672,8 @@ class _V5STTopKMixin:
         self.tau = tau
         self.mil_weight = mil_weight
         self.scorer = _LightweightImageScorer(dropout=dropout)
+
+        # TODO: 这个 Mil head 是什么的 ？
         self.mil_head = nn.Sequential(
             nn.Linear(self.scorer.feature_dim, 128),
             nn.GELU(),
@@ -1655,7 +1686,10 @@ class _V5STTopKMixin:
         self.tau = float(tau)
 
     def _score_and_select(self, images, image_mask):
+
+        # 获取得分和轻量级掩码
         scores, scorer_feats = self.scorer(images, image_mask)
+
         selected, selected_mask, soft_w, indices = straight_through_topk(
             images, scores, image_mask, top_k=self.top_k, tau=self.tau
         )
@@ -1667,6 +1701,7 @@ class _V5STTopKMixin:
 
         return selected, selected_mask, soft_w, mil_prob, scores
 
+    # TODO: 这段的机制需要记录
     def _apply_st_to_features(self, feats, soft_w):
         """
         feats: (B, K, D) from RETFound on hard-selected images.
@@ -1688,17 +1723,17 @@ class ROPModelV5(_V5STTopKMixin, nn.Module):
 
     def __init__(
         self,
-        tabular_feature_dim: int,
-        image_encoder_name: str = "retfound",
-        num_queries: int = 8,
-        num_heads: int = 8,
-        dropout: float = 0.1,
-        top_k: int = 32,
-        tau: float = 1.0,
-        mil_weight: float = 0.5,
-        retfound_ckpt: str | None = None,
-        retfound_pretrained: bool = True,
-        **kwargs,
+        tabular_feature_dim: int,  # 表格特征（临床数据）维度
+        image_encoder_name: str = "retfound",  # 图像编码器名称
+        num_queries: int = 8,  # 解码器可学习查询数量
+        num_heads: int = 8,  # Transformer 注意力头数
+        dropout: float = 0.1,  # Dropout 比率
+        top_k: int = 32,  # 硬选择送入编码器的图像数量（top-k）
+        tau: float = 1.0,  # softmax 温度系数（控制软选择锐度）
+        mil_weight: float = 0.5,  # MIL（多示例学习）损失权重
+        retfound_ckpt: str | None = None,  # RETFound 预训练权重路径
+        retfound_pretrained: bool = True,  # 是否加载预训练权重
+        **kwargs,  # 其他额外参数（透传）
     ):
         super().__init__()
         self.image_encoder, self.image_feature_dim = _build_image_encoder(
@@ -1711,10 +1746,16 @@ class ROPModelV5(_V5STTopKMixin, nn.Module):
         self._init_st_topk(top_k=top_k, tau=tau, mil_weight=mil_weight, dropout=dropout)
 
         self.tabular_mlp = _TabularMLP(tabular_feature_dim, dim, dropout=dropout)
+
+        # 查询嵌入
         self.query_embed = nn.Embedding(num_queries, dim)
+
+        # 用来计算交叉注意力
         self.decoder = _TransformerDecoderBlock(
             dim, num_heads=num_heads, dropout=dropout
         )
+
+        # MLP 输出层：将解码器输出的特征映射到最终的二分类概率
         self.output = nn.Sequential(
             nn.LayerNorm(dim),
             nn.Linear(dim, 128),
@@ -1725,14 +1766,19 @@ class ROPModelV5(_V5STTopKMixin, nn.Module):
         )
 
     def forward(self, images, tabular_features, image_counts=None, image_mask=None):
+
+        # 首先解析 mask，当数据组成批次时，每个样本的图像数量都不同，因此需要 pad 和 mask
         image_mask = _resolve_image_mask(images, image_counts, image_mask)
         selected, selected_mask, soft_w, mil_prob, _ = self._score_and_select(
             images, image_mask
         )
 
         image_feats = _encode_images_masked(self.image_encoder, selected, selected_mask)
+
+        # 直通机制权重计算
         image_feats = self._apply_st_to_features(image_feats, soft_w)
 
+        # 表格特征计算
         table_feats = self.tabular_mlp(tabular_features)
         queries = self.query_embed.weight.unsqueeze(0).expand(images.shape[0], -1, -1)
         queries = queries + table_feats.unsqueeze(1)
